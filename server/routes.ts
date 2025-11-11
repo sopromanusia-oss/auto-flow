@@ -1,0 +1,269 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { Server as SocketIOServer } from "socket.io";
+import { storage } from "./storage";
+import multer from "multer";
+import { z } from "zod";
+import { insertVehicleSchema, insertVehicleCostSchema } from "@shared/schema";
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  const httpServer = createServer(app);
+  const io = new SocketIOServer(httpServer, {
+    cors: {
+      origin: "*",
+    },
+  });
+
+  io.on("connection", (socket) => {
+    console.log("Cliente conectado ao WebSocket");
+    
+    socket.on("disconnect", () => {
+      console.log("Cliente desconectado do WebSocket");
+    });
+  });
+
+  // GET /api/vehicles - Listar todos os veículos
+  app.get("/api/vehicles", async (req, res) => {
+    try {
+      const vehicles = await storage.getAllVehicles();
+      
+      const vehiclesWithImages = await Promise.all(
+        vehicles.map(async (vehicle) => {
+          const images = await storage.getVehicleImages(vehicle.id);
+          const now = new Date();
+          const timeDiff = now.getTime() - vehicle.locationChangedAt.getTime();
+          const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+          
+          return {
+            id: vehicle.id,
+            brand: vehicle.brand,
+            model: vehicle.model,
+            year: vehicle.year,
+            color: vehicle.color,
+            plate: vehicle.plate,
+            location: vehicle.location,
+            image: images[0]?.imageUrl || null,
+            timeInStatus: days === 0 ? "Hoje" : `${days} ${days === 1 ? "dia" : "dias"}`,
+            hasNotes: !!vehicle.notes,
+          };
+        })
+      );
+      
+      res.json(vehiclesWithImages);
+    } catch (error) {
+      console.error("Erro ao buscar veículos:", error);
+      res.status(500).json({ error: "Erro ao buscar veículos" });
+    }
+  });
+
+  // GET /api/vehicles/:id - Buscar veículo por ID
+  app.get("/api/vehicles/:id", async (req, res) => {
+    try {
+      const vehicle = await storage.getVehicle(req.params.id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+      
+      const images = await storage.getVehicleImages(vehicle.id);
+      res.json({ ...vehicle, images });
+    } catch (error) {
+      console.error("Erro ao buscar veículo:", error);
+      res.status(500).json({ error: "Erro ao buscar veículo" });
+    }
+  });
+
+  // POST /api/vehicles - Criar novo veículo
+  app.post("/api/vehicles", upload.array("images", 8), async (req, res) => {
+    try {
+      const vehicleData = insertVehicleSchema.parse({
+        brand: req.body.brand,
+        model: req.body.model,
+        year: parseInt(req.body.year),
+        color: req.body.color,
+        plate: req.body.plate,
+        location: req.body.location || "Entrada",
+        kmOdometer: req.body.kmOdometer ? parseInt(req.body.kmOdometer) : null,
+        fuelType: req.body.fuelType || null,
+        features: req.body.features ? JSON.parse(req.body.features) : null,
+        notes: req.body.notes || null,
+        mainImageUrl: null,
+      });
+
+      const vehicle = await storage.createVehicle(vehicleData);
+
+      const files = req.files as Express.Multer.File[];
+      if (files && files.length > 0) {
+        for (let i = 0; i < files.length; i++) {
+          const imageUrl = `data:${files[i].mimetype};base64,${files[i].buffer.toString("base64")}`;
+          await storage.addVehicleImage({
+            vehicleId: vehicle.id,
+            imageUrl,
+            order: i,
+          });
+
+          if (i === 0) {
+            await storage.updateVehicle(vehicle.id, { mainImageUrl: imageUrl });
+          }
+        }
+      }
+
+      await storage.addVehicleHistory({
+        vehicleId: vehicle.id,
+        fromLocation: null,
+        toLocation: vehicle.location,
+        userId: "system",
+        notes: "Veículo cadastrado no sistema",
+      });
+
+      io.emit("vehicle:created", vehicle);
+
+      const updatedVehicle = await storage.getVehicle(vehicle.id);
+      const images = await storage.getVehicleImages(vehicle.id);
+      
+      res.json({ ...updatedVehicle, images });
+    } catch (error) {
+      console.error("Erro ao criar veículo:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Erro ao criar veículo" });
+    }
+  });
+
+  // PATCH /api/vehicles/:id - Atualizar veículo
+  app.patch("/api/vehicles/:id", async (req, res) => {
+    try {
+      const existingVehicle = await storage.getVehicle(req.params.id);
+      if (!existingVehicle) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+
+      const updates = req.body;
+      const locationChanged = updates.location && updates.location !== existingVehicle.location;
+
+      const updatedVehicle = await storage.updateVehicle(req.params.id, updates);
+
+      if (locationChanged) {
+        await storage.addVehicleHistory({
+          vehicleId: req.params.id,
+          fromLocation: existingVehicle.location,
+          toLocation: updates.location,
+          userId: req.body.userId || "system",
+          notes: req.body.historyNotes || null,
+        });
+      }
+
+      io.emit("vehicle:updated", updatedVehicle);
+
+      res.json(updatedVehicle);
+    } catch (error) {
+      console.error("Erro ao atualizar veículo:", error);
+      res.status(500).json({ error: "Erro ao atualizar veículo" });
+    }
+  });
+
+  // DELETE /api/vehicles/:id - Deletar veículo
+  app.delete("/api/vehicles/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteVehicle(req.params.id);
+      if (!success) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+
+      io.emit("vehicle:deleted", req.params.id);
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Erro ao deletar veículo:", error);
+      res.status(500).json({ error: "Erro ao deletar veículo" });
+    }
+  });
+
+  // GET /api/vehicles/:id/history - Buscar histórico do veículo
+  app.get("/api/vehicles/:id/history", async (req, res) => {
+    try {
+      const history = await storage.getVehicleHistory(req.params.id);
+      res.json(history);
+    } catch (error) {
+      console.error("Erro ao buscar histórico:", error);
+      res.status(500).json({ error: "Erro ao buscar histórico" });
+    }
+  });
+
+  // GET /api/vehicles/:id/costs - Buscar custos do veículo
+  app.get("/api/vehicles/:id/costs", async (req, res) => {
+    try {
+      const costs = await storage.getVehicleCosts(req.params.id);
+      res.json(costs);
+    } catch (error) {
+      console.error("Erro ao buscar custos:", error);
+      res.status(500).json({ error: "Erro ao buscar custos" });
+    }
+  });
+
+  // POST /api/vehicles/:id/costs - Adicionar custo
+  app.post("/api/vehicles/:id/costs", async (req, res) => {
+    try {
+      const costData = insertVehicleCostSchema.parse({
+        vehicleId: req.params.id,
+        category: req.body.category,
+        description: req.body.description,
+        value: Math.round(req.body.value * 100),
+        date: new Date(req.body.date),
+      });
+
+      const cost = await storage.addVehicleCost(costData);
+
+      io.emit("cost:added", cost);
+
+      res.json(cost);
+    } catch (error) {
+      console.error("Erro ao adicionar custo:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors });
+      }
+      res.status(500).json({ error: "Erro ao adicionar custo" });
+    }
+  });
+
+  // GET /api/metrics - Métricas do dashboard
+  app.get("/api/metrics", async (req, res) => {
+    try {
+      const vehicles = await storage.getAllVehicles();
+      
+      const totalVehicles = vehicles.length;
+      const readyForSale = vehicles.filter(v => v.location === "Pronto para Venda").length;
+      
+      const allCosts = await Promise.all(
+        vehicles.map(v => storage.getVehicleCosts(v.id))
+      );
+      const flatCosts = allCosts.flat();
+      const totalCost = flatCosts.reduce((sum, cost) => sum + cost.value, 0);
+      const avgCost = totalVehicles > 0 ? totalCost / totalVehicles / 100 : 0;
+      
+      const now = new Date();
+      const times = vehicles.map(v => {
+        const diff = now.getTime() - v.locationChangedAt.getTime();
+        return Math.floor(diff / (1000 * 60 * 60 * 24));
+      });
+      const avgTime = times.length > 0 ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
+
+      res.json({
+        totalVehicles,
+        readyForSale,
+        avgTime: `${avgTime} dias`,
+        avgCost: `R$ ${avgCost.toFixed(1)}K`,
+      });
+    } catch (error) {
+      console.error("Erro ao calcular métricas:", error);
+      res.status(500).json({ error: "Erro ao calcular métricas" });
+    }
+  });
+
+  return httpServer;
+}
