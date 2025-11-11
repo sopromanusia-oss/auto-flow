@@ -9,177 +9,123 @@ import {
   type InsertVehicleHistory,
   type VehicleCost,
   type InsertVehicleCost,
+  users,
+  vehicles,
+  vehicleImages,
+  vehicleHistory,
+  vehicleCosts,
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
-  // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  // Vehicles
   getAllVehicles(): Promise<Vehicle[]>;
   getVehicle(id: string): Promise<Vehicle | undefined>;
   createVehicle(vehicle: InsertVehicle): Promise<Vehicle>;
   updateVehicle(id: string, vehicle: Partial<InsertVehicle>): Promise<Vehicle | undefined>;
   deleteVehicle(id: string): Promise<boolean>;
   
-  // Vehicle Images
   getVehicleImages(vehicleId: string): Promise<VehicleImage[]>;
   addVehicleImage(image: InsertVehicleImage): Promise<VehicleImage>;
   deleteVehicleImage(id: string): Promise<boolean>;
   
-  // Vehicle History
   getVehicleHistory(vehicleId: string): Promise<VehicleHistory[]>;
   addVehicleHistory(history: InsertVehicleHistory): Promise<VehicleHistory>;
   
-  // Vehicle Costs
   getVehicleCosts(vehicleId: string): Promise<VehicleCost[]>;
   addVehicleCost(cost: InsertVehicleCost): Promise<VehicleCost>;
   deleteCost(id: string): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private vehicles: Map<string, Vehicle>;
-  private vehicleImages: Map<string, VehicleImage>;
-  private vehicleHistory: Map<string, VehicleHistory>;
-  private vehicleCosts: Map<string, VehicleCost>;
-
-  constructor() {
-    this.users = new Map();
-    this.vehicles = new Map();
-    this.vehicleImages = new Map();
-    this.vehicleHistory = new Map();
-    this.vehicleCosts = new Map();
-  }
-
-  // Users
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username));
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { 
-      ...insertUser, 
-      id,
-      role: insertUser.role || "EQUIPE",
-      createdAt: new Date()
-    };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
   }
 
-  // Vehicles
   async getAllVehicles(): Promise<Vehicle[]> {
-    return Array.from(this.vehicles.values());
+    return await db.select().from(vehicles).orderBy(desc(vehicles.createdAt));
   }
 
   async getVehicle(id: string): Promise<Vehicle | undefined> {
-    return this.vehicles.get(id);
+    const result = await db.select().from(vehicles).where(eq(vehicles.id, id));
+    return result[0];
   }
 
   async createVehicle(insertVehicle: InsertVehicle): Promise<Vehicle> {
-    const id = randomUUID();
-    const now = new Date();
-    const vehicle: Vehicle = {
-      ...insertVehicle,
-      id,
-      createdAt: now,
-      updatedAt: now,
-      locationChangedAt: now,
-    };
-    this.vehicles.set(id, vehicle);
-    return vehicle;
+    const result = await db.insert(vehicles).values(insertVehicle).returning();
+    return result[0];
   }
 
   async updateVehicle(id: string, updates: Partial<InsertVehicle>): Promise<Vehicle | undefined> {
-    const vehicle = this.vehicles.get(id);
-    if (!vehicle) return undefined;
-
-    const updated: Vehicle = {
-      ...vehicle,
-      ...updates,
-      updatedAt: new Date(),
-      locationChangedAt: updates.location !== vehicle.location ? new Date() : vehicle.locationChangedAt,
-    };
-    this.vehicles.set(id, updated);
-    return updated;
+    const result = await db.update(vehicles)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(vehicles.id, id))
+      .returning();
+    return result[0];
   }
 
   async deleteVehicle(id: string): Promise<boolean> {
-    return this.vehicles.delete(id);
+    const result = await db.delete(vehicles).where(eq(vehicles.id, id)).returning();
+    return result.length > 0;
   }
 
-  // Vehicle Images
   async getVehicleImages(vehicleId: string): Promise<VehicleImage[]> {
-    return Array.from(this.vehicleImages.values())
-      .filter(img => img.vehicleId === vehicleId)
-      .sort((a, b) => a.order - b.order);
+    return await db.select().from(vehicleImages)
+      .where(eq(vehicleImages.vehicleId, vehicleId))
+      .orderBy(vehicleImages.order);
   }
 
   async addVehicleImage(insertImage: InsertVehicleImage): Promise<VehicleImage> {
-    const id = randomUUID();
-    const image: VehicleImage = {
-      ...insertImage,
-      id,
-      createdAt: new Date(),
-    };
-    this.vehicleImages.set(id, image);
-    return image;
+    const result = await db.insert(vehicleImages).values(insertImage).returning();
+    return result[0];
   }
 
   async deleteVehicleImage(id: string): Promise<boolean> {
-    return this.vehicleImages.delete(id);
+    const result = await db.delete(vehicleImages).where(eq(vehicleImages.id, id)).returning();
+    return result.length > 0;
   }
 
-  // Vehicle History
   async getVehicleHistory(vehicleId: string): Promise<VehicleHistory[]> {
-    return Array.from(this.vehicleHistory.values())
-      .filter(h => h.vehicleId === vehicleId)
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return await db.select().from(vehicleHistory)
+      .where(eq(vehicleHistory.vehicleId, vehicleId))
+      .orderBy(desc(vehicleHistory.createdAt));
   }
 
   async addVehicleHistory(insertHistory: InsertVehicleHistory): Promise<VehicleHistory> {
-    const id = randomUUID();
-    const history: VehicleHistory = {
-      ...insertHistory,
-      id,
-      createdAt: new Date(),
-    };
-    this.vehicleHistory.set(id, history);
-    return history;
+    const result = await db.insert(vehicleHistory).values(insertHistory).returning();
+    return result[0];
   }
 
-  // Vehicle Costs
   async getVehicleCosts(vehicleId: string): Promise<VehicleCost[]> {
-    return Array.from(this.vehicleCosts.values())
-      .filter(c => c.vehicleId === vehicleId)
-      .sort((a, b) => b.date.getTime() - a.date.getTime());
+    return await db.select().from(vehicleCosts)
+      .where(eq(vehicleCosts.vehicleId, vehicleId))
+      .orderBy(desc(vehicleCosts.date));
   }
 
   async addVehicleCost(insertCost: InsertVehicleCost): Promise<VehicleCost> {
-    const id = randomUUID();
-    const cost: VehicleCost = {
-      ...insertCost,
-      id,
-      createdAt: new Date(),
-    };
-    this.vehicleCosts.set(id, cost);
-    return cost;
+    const result = await db.insert(vehicleCosts).values(insertCost).returning();
+    return result[0];
   }
 
   async deleteCost(id: string): Promise<boolean> {
-    return this.vehicleCosts.delete(id);
+    const result = await db.delete(vehicleCosts).where(eq(vehicleCosts.id, id)).returning();
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
