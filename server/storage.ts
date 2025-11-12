@@ -15,6 +15,7 @@ import {
   vehicleHistory,
   vehicleCosts,
 } from "@shared/schema";
+import { normalizeChecklistData } from "@shared/checklistUtils";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
 
@@ -61,25 +62,49 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllVehicles(): Promise<Vehicle[]> {
-    return await db.select().from(vehicles).orderBy(desc(vehicles.createdAt));
+    const vehiclesList = await db.select().from(vehicles).orderBy(desc(vehicles.createdAt));
+    return vehiclesList.map(v => ({
+      ...v,
+      checklist: normalizeChecklistData(v.checklist)
+    }));
   }
 
   async getVehicle(id: string): Promise<Vehicle | undefined> {
     const result = await db.select().from(vehicles).where(eq(vehicles.id, id));
-    return result[0];
+    if (!result[0]) return undefined;
+    return {
+      ...result[0],
+      checklist: normalizeChecklistData(result[0].checklist)
+    };
   }
 
   async createVehicle(insertVehicle: InsertVehicle): Promise<Vehicle> {
-    const result = await db.insert(vehicles).values(insertVehicle).returning();
-    return result[0];
+    const dataToInsert = {
+      ...insertVehicle,
+      checklist: insertVehicle.checklist ? normalizeChecklistData(insertVehicle.checklist) : {}
+    };
+    const result = await db.insert(vehicles).values(dataToInsert as any).returning();
+    return {
+      ...result[0],
+      checklist: normalizeChecklistData(result[0].checklist)
+    };
   }
 
   async updateVehicle(id: string, updates: Partial<InsertVehicle>): Promise<Vehicle | undefined> {
+    const dataToUpdate = {
+      ...updates,
+      checklist: updates.checklist ? normalizeChecklistData(updates.checklist) : undefined,
+      updatedAt: new Date()
+    };
     const result = await db.update(vehicles)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(dataToUpdate as any)
       .where(eq(vehicles.id, id))
       .returning();
-    return result[0];
+    if (!result[0]) return undefined;
+    return {
+      ...result[0],
+      checklist: normalizeChecklistData(result[0].checklist)
+    };
   }
 
   async deleteVehicle(id: string): Promise<boolean> {

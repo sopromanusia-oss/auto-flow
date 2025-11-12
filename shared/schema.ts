@@ -3,6 +3,22 @@ import { pgTable, text, varchar, integer, timestamp, pgEnum, json } from "drizzl
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+export const checklistItemSchema = z.object({
+  item: z.string(),
+  observation: z.string().optional(),
+});
+
+export const vehicleChecklistSchema = z.object({
+  pneus: z.array(checklistItemSchema).optional(),
+  interior: z.array(checklistItemSchema).optional(),
+  somEletrica: z.array(checklistItemSchema).optional(),
+  lataria: z.array(checklistItemSchema).optional(),
+  documentacao: z.array(checklistItemSchema).optional(),
+});
+
+export type ChecklistItem = z.infer<typeof checklistItemSchema>;
+export type VehicleChecklist = z.infer<typeof vehicleChecklistSchema>;
+
 // Enums
 export const userRoleEnum = pgEnum("user_role", ["DONO", "EQUIPE"]);
 
@@ -53,10 +69,11 @@ export const vehicles = pgTable("vehicles", {
   features: text("features").array(),
   notes: text("notes"),
   checklist: json("checklist").$type<{
-    mecanica?: string[];
-    estetica?: string[];
-    documentacao?: string[];
-    preparacao?: string[];
+    pneus?: Array<{ item: string; observation?: string }>;
+    interior?: Array<{ item: string; observation?: string }>;
+    somEletrica?: Array<{ item: string; observation?: string }>;
+    lataria?: Array<{ item: string; observation?: string }>;
+    documentacao?: Array<{ item: string; observation?: string }>;
   }>().default({}),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -68,6 +85,8 @@ export const insertVehicleSchema = createInsertSchema(vehicles).omit({
   createdAt: true,
   updatedAt: true,
   locationChangedAt: true,
+}).extend({
+  checklist: vehicleChecklistSchema.optional(),
 });
 
 export type InsertVehicle = z.infer<typeof insertVehicleSchema>;

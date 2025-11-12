@@ -11,13 +11,16 @@ import { AddCostDialog } from "@/components/AddCostDialog";
 import { EditCostDialog } from "@/components/EditCostDialog";
 import { ChangeLocationDialog } from "@/components/ChangeLocationDialog";
 import { SalePriceEditor } from "@/components/SalePriceEditor";
+import { ChecklistObservationDialog } from "@/components/ChecklistObservationDialog";
+import { ChecklistItemStatus } from "@/components/ChecklistItemStatus";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { Save, Upload, Trash2, FileText, CheckSquare } from "lucide-react";
+import { Save, Upload, Trash2, FileText, CheckSquare, MessageSquare } from "lucide-react";
+import { type ChecklistData, type ChecklistItem, checklistItems, checklistCategories, getChecklistItemStatus } from "@shared/checklistUtils";
 
 export default function VehicleDetails() {
   const params = useParams();
@@ -29,20 +32,25 @@ export default function VehicleDetails() {
   const [isEditCostOpen, setIsEditCostOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
-  const [checklist, setChecklist] = useState<{
-    pneus: string[];
-    interior: string[];
-    somEletrica: string[];
-    lataria: string[];
-    documentacao: string[];
-  }>({
+  const [checklist, setChecklist] = useState<ChecklistData>({
     pneus: [],
     interior: [],
     somEletrica: [],
     lataria: [],
     documentacao: []
   });
-  const { toast } = useToast();
+  const [observationDialog, setObservationDialog] = useState<{
+    open: boolean;
+    category: keyof ChecklistData | null;
+    itemName: string;
+    currentObservation: string;
+  }>({
+    open: false,
+    category: null,
+    itemName: "",
+    currentObservation: ""
+  });
+  const { toast} = useToast();
   const queryClient = useQueryClient();
 
   const { data: vehicle, isLoading } = useQuery<any>({
@@ -65,13 +73,7 @@ export default function VehicleDetails() {
       setNotes(vehicle.notes || "");
     }
     if (vehicle?.checklist) {
-      setChecklist({
-        pneus: vehicle.checklist.pneus || [],
-        interior: vehicle.checklist.interior || [],
-        somEletrica: vehicle.checklist.somEletrica || [],
-        lataria: vehicle.checklist.lataria || [],
-        documentacao: vehicle.checklist.documentacao || []
-      });
+      setChecklist(vehicle.checklist);
     }
   }, [vehicle?.notes, vehicle?.checklist]);
 
@@ -84,11 +86,11 @@ export default function VehicleDetails() {
         body: JSON.stringify({ notes }),
       });
 
-      if (!response.ok) throw new Error("Erro ao salvar anotações");
+      if (!response.ok) throw new Error("Erro ao salvar observações");
 
       toast({
-        title: "Anotações salvas!",
-        description: "As anotações foram atualizadas com sucesso.",
+        title: "Observações salvas!",
+        description: "As observações foram atualizadas com sucesso.",
       });
 
       await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
@@ -108,14 +110,19 @@ export default function VehicleDetails() {
     }
   };
 
-  const toggleChecklistItem = async (category: keyof typeof checklist, item: string) => {
+  const toggleChecklistItem = async (category: keyof ChecklistData, itemName: string) => {
     const previousChecklist = { ...checklist };
-    const currentItems = checklist[category];
-    const newItems = currentItems.includes(item)
-      ? currentItems.filter(i => i !== item)
-      : [...currentItems, item];
+    const categoryItems = checklist[category] || [];
+    const existingItem = categoryItems.find(ci => ci.item === itemName);
 
-    const newChecklist = { ...checklist, [category]: newItems };
+    let newCategoryItems: ChecklistItem[];
+    if (existingItem) {
+      newCategoryItems = categoryItems.filter(ci => ci.item !== itemName);
+    } else {
+      newCategoryItems = [...categoryItems, { item: itemName }];
+    }
+
+    const newChecklist = { ...checklist, [category]: newCategoryItems };
     setChecklist(newChecklist);
 
     try {
@@ -133,6 +140,72 @@ export default function VehicleDetails() {
       setChecklist(previousChecklist);
       toast({
         title: "Erro ao atualizar checklist",
+        description: "Ocorreu um erro. Tente novamente.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const openObservationDialog = (category: keyof ChecklistData, itemName: string) => {
+    const categoryItems = checklist[category] || [];
+    const existingItem = categoryItems.find(ci => ci.item === itemName);
+    
+    setObservationDialog({
+      open: true,
+      category,
+      itemName,
+      currentObservation: existingItem?.observation || ""
+    });
+  };
+
+  const saveObservation = async (observation: string) => {
+    if (!observationDialog.category) return;
+
+    const previousChecklist = { ...checklist };
+    const category = observationDialog.category;
+    const itemName = observationDialog.itemName;
+    const categoryItems = checklist[category] || [];
+    
+    const existingItemIndex = categoryItems.findIndex(ci => ci.item === itemName);
+    let newCategoryItems: ChecklistItem[];
+
+    if (existingItemIndex >= 0) {
+      newCategoryItems = [...categoryItems];
+      if (observation.trim()) {
+        newCategoryItems[existingItemIndex] = { 
+          ...newCategoryItems[existingItemIndex], 
+          observation: observation.trim() 
+        };
+      } else {
+        delete newCategoryItems[existingItemIndex].observation;
+      }
+    } else {
+      newCategoryItems = [...categoryItems, { item: itemName, observation: observation.trim() || undefined }];
+    }
+
+    const newChecklist = { ...checklist, [category]: newCategoryItems };
+    setChecklist(newChecklist);
+
+    try {
+      const response = await fetch(`/api/vehicles/${vehicleId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checklist: newChecklist }),
+      });
+
+      if (!response.ok) throw new Error("Erro ao salvar observação");
+
+      await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+
+      toast({
+        title: "Observação salva!",
+        description: "A observação foi atualizada com sucesso.",
+      });
+    } catch (error) {
+      setChecklist(previousChecklist);
+      toast({
+        title: "Erro ao salvar observação",
         description: "Ocorreu um erro. Tente novamente.",
         variant: "destructive",
       });
@@ -219,7 +292,7 @@ export default function VehicleDetails() {
               Custos
             </TabsTrigger>
             <TabsTrigger value="anotacoes" data-testid="tab-anotacoes">
-              Anotações Rápidas
+              Observações Gerais
             </TabsTrigger>
             <TabsTrigger value="anuncio" data-testid="tab-anuncio">
               Anúncio
@@ -461,20 +534,21 @@ export default function VehicleDetails() {
           <TabsContent value="anotacoes">
             <Card className="p-6">
               <h3 className="mb-4 text-lg font-semibold text-card-foreground">
-                Anotações Rápidas
+                Observações Gerais
               </h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Registre observações importantes sobre o veículo
+                Registre lembretes sobre a loja (estoque de materiais: papel higiênico, pretinho, detergente, esponja, etc.) 
+                e manutenção da propriedade (ex: "portão pesado precisa reparo")
               </p>
               <Textarea
-                placeholder="Digite suas anotações aqui..."
+                placeholder="Ex: Comprar pretinho e papel higiênico. Portão pesado, precisa lubrificar dobradiças..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="min-h-[200px] mb-4"
               />
               <Button onClick={saveNotes} disabled={isSavingNotes}>
                 <Save className="mr-2 h-4 w-4" />
-                {isSavingNotes ? "Salvando..." : "Salvar Anotações"}
+                {isSavingNotes ? "Salvando..." : "Salvar Observações"}
               </Button>
             </Card>
           </TabsContent>
@@ -597,130 +671,58 @@ export default function VehicleDetails() {
 
           <TabsContent value="checklist">
             <div className="grid gap-6 md:grid-cols-2">
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    PNEUS
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "Pneus Dianteiros",
-                    "Pneus Traseiros"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.pneus.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('pneus', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
+              {(Object.keys(checklistCategories) as Array<keyof typeof checklistCategories>).map((category) => (
+                <Card key={category} className="p-6">
+                  <div className="flex items-center mb-4">
+                    <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                    <h3 className="text-lg font-semibold text-card-foreground">
+                      {checklistCategories[category]}
+                    </h3>
+                  </div>
+                  <div className="space-y-2">
+                    {checklistItems[category].map((itemName) => {
+                      const status = getChecklistItemStatus(category, itemName, checklist);
+                      const categoryItems = checklist[category] || [];
+                      const existingItem = categoryItems.find(ci => ci.item === itemName);
+                      const isChecked = !!existingItem;
 
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    INTERIOR / BANCOS
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "Estado dos Bancos",
-                    "Limpeza Interior",
-                    "Tapetes",
-                    "Cintos de Segurança"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.interior.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('interior', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    SOM / ELÉTRICA
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "Radio/Som",
-                    "Ar Condicionado",
-                    "Vidros Elétricos",
-                    "Travas Elétricas"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.somEletrica.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('somEletrica', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    LATARIA / PINTURA
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "Estado Geral",
-                    "Sem Arranhões",
-                    "Faróis/Lanternas"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.lataria.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('lataria', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    DOCUMENTAÇÃO
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "CRLV em Dia",
-                    "Manual",
-                    "Chave Reserva"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.documentacao.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('documentacao', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
+                      return (
+                        <div key={itemName} className="flex items-center gap-2 p-2 hover:bg-accent rounded group">
+                          <ChecklistItemStatus status={status} size={16} />
+                          <label className="flex items-center space-x-3 flex-1 cursor-pointer">
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={() => toggleChecklistItem(category, itemName)}
+                            />
+                            <span className="text-sm flex-1">{itemName}</span>
+                          </label>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100"
+                            onClick={() => openObservationDialog(category, itemName)}
+                            title="Adicionar observação"
+                          >
+                            <MessageSquare className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              ))}
             </div>
           </TabsContent>
         </Tabs>
       </div>
+
+      <ChecklistObservationDialog
+        open={observationDialog.open}
+        onOpenChange={(open) => setObservationDialog(prev => ({ ...prev, open }))}
+        itemName={observationDialog.itemName}
+        currentObservation={observationDialog.currentObservation}
+        onSave={saveObservation}
+      />
     </div>
   );
 }
