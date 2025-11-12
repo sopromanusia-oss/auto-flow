@@ -9,11 +9,14 @@ import {
   type InsertVehicleHistory,
   type VehicleCost,
   type InsertVehicleCost,
+  type StoreObservation,
+  type InsertStoreObservation,
   users,
   vehicles,
   vehicleImages,
   vehicleHistory,
   vehicleCosts,
+  storeObservations,
 } from "@shared/schema";
 import { normalizeChecklistData } from "@shared/checklistUtils";
 import { db } from "./db";
@@ -43,6 +46,12 @@ export interface IStorage {
   addVehicleCost(cost: InsertVehicleCost): Promise<VehicleCost>;
   updateVehicleCost(id: string, updates: Partial<InsertVehicleCost>): Promise<VehicleCost | undefined>;
   deleteCost(id: string): Promise<boolean>;
+  
+  getAllStoreObservations(): Promise<StoreObservation[]>;
+  getStoreObservation(id: string): Promise<StoreObservation | undefined>;
+  createStoreObservation(observation: InsertStoreObservation): Promise<StoreObservation>;
+  updateStoreObservation(id: string, updates: Partial<InsertStoreObservation>): Promise<StoreObservation | undefined>;
+  deleteStoreObservation(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -189,6 +198,43 @@ export class DatabaseStorage implements IStorage {
 
   async deleteCost(id: string): Promise<boolean> {
     const result = await db.delete(vehicleCosts).where(eq(vehicleCosts.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getAllStoreObservations(): Promise<StoreObservation[]> {
+    return await db.select().from(storeObservations)
+      .orderBy(desc(storeObservations.createdAt));
+  }
+
+  async getStoreObservation(id: string): Promise<StoreObservation | undefined> {
+    const result = await db.select().from(storeObservations)
+      .where(eq(storeObservations.id, id));
+    return result[0];
+  }
+
+  async createStoreObservation(insertObservation: InsertStoreObservation): Promise<StoreObservation> {
+    const result = await db.insert(storeObservations).values(insertObservation).returning();
+    return result[0];
+  }
+
+  async updateStoreObservation(id: string, updates: Partial<InsertStoreObservation>): Promise<StoreObservation | undefined> {
+    const finalUpdates: any = { ...updates, updatedAt: new Date() };
+    
+    if (updates.status === "Resolvido" && !updates.resolvedAt) {
+      finalUpdates.resolvedAt = new Date();
+    } else if (updates.status === "Pendente") {
+      finalUpdates.resolvedAt = null;
+    }
+
+    const result = await db.update(storeObservations)
+      .set(finalUpdates)
+      .where(eq(storeObservations.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteStoreObservation(id: string): Promise<boolean> {
+    const result = await db.delete(storeObservations).where(eq(storeObservations.id, id)).returning();
     return result.length > 0;
   }
 }

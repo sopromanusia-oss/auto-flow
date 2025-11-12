@@ -33,6 +33,17 @@ export const vehicleStatusEnum = pgEnum("vehicle_status", [
   "Arquivado"
 ]);
 
+export const storeObservationCategoryEnum = pgEnum("store_observation_category", [
+  "Estoque",
+  "Manutenção",
+  "Outro"
+]);
+
+export const storeObservationStatusEnum = pgEnum("store_observation_status", [
+  "Pendente",
+  "Resolvido"
+]);
+
 // Users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -160,3 +171,23 @@ export const insertVehicleCostSchema = createInsertSchema(vehicleCosts).omit({
 
 export type InsertVehicleCost = z.infer<typeof insertVehicleCostSchema>;
 export type VehicleCost = typeof vehicleCosts.$inferSelect;
+
+// Store observations table
+export const storeObservations = pgTable("store_observations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  description: text("description").notNull(),
+  category: storeObservationCategoryEnum("category"),
+  status: storeObservationStatusEnum("status").notNull().default("Pendente"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const insertStoreObservationSchema = createInsertSchema(storeObservations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertStoreObservation = z.infer<typeof insertStoreObservationSchema>;
+export type StoreObservation = typeof storeObservations.$inferSelect;

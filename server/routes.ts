@@ -4,7 +4,7 @@ import { Server as SocketIOServer } from "socket.io";
 import { storage } from "./storage";
 import multer from "multer";
 import { z } from "zod";
-import { insertVehicleSchema, insertVehicleCostSchema } from "@shared/schema";
+import { insertVehicleSchema, insertVehicleCostSchema, insertStoreObservationSchema } from "@shared/schema";
 import OpenAI from "openai";
 
 const upload = multer({
@@ -533,6 +533,90 @@ Gere apenas o texto do anúncio.`;
       res.status(500).json({ 
         error: "Erro ao gerar anúncio com IA. Tente novamente mais tarde." 
       });
+    }
+  });
+
+  // Store Observations endpoints
+
+  // GET /api/store-observations - Listar todas as observações da loja
+  app.get("/api/store-observations", async (req, res) => {
+    try {
+      const observations = await storage.getAllStoreObservations();
+      res.json(observations);
+    } catch (error) {
+      console.error("Erro ao buscar observações da loja:", error);
+      res.status(500).json({ error: "Erro ao buscar observações da loja" });
+    }
+  });
+
+  // GET /api/store-observations/:id - Buscar observação por ID
+  app.get("/api/store-observations/:id", async (req, res) => {
+    try {
+      const observation = await storage.getStoreObservation(req.params.id);
+      if (!observation) {
+        return res.status(404).json({ error: "Observação não encontrada" });
+      }
+      res.json(observation);
+    } catch (error) {
+      console.error("Erro ao buscar observação:", error);
+      res.status(500).json({ error: "Erro ao buscar observação" });
+    }
+  });
+
+  // POST /api/store-observations - Criar nova observação
+  app.post("/api/store-observations", async (req, res) => {
+    try {
+      const observationData = insertStoreObservationSchema.parse(req.body);
+      const newObservation = await storage.createStoreObservation(observationData);
+      
+      io.emit("storeObservationCreated", newObservation);
+      
+      res.status(201).json(newObservation);
+    } catch (error) {
+      console.error("Erro ao criar observação:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Dados inválidos", details: error.errors });
+      }
+      res.status(500).json({ error: "Erro ao criar observação" });
+    }
+  });
+
+  // PATCH /api/store-observations/:id - Atualizar observação
+  app.patch("/api/store-observations/:id", async (req, res) => {
+    try {
+      const updates = insertStoreObservationSchema.partial().parse(req.body);
+      const updatedObservation = await storage.updateStoreObservation(req.params.id, updates);
+      
+      if (!updatedObservation) {
+        return res.status(404).json({ error: "Observação não encontrada" });
+      }
+      
+      io.emit("storeObservationUpdated", updatedObservation);
+      
+      res.json(updatedObservation);
+    } catch (error) {
+      console.error("Erro ao atualizar observação:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Dados inválidos", details: error.errors });
+      }
+      res.status(500).json({ error: "Erro ao atualizar observação" });
+    }
+  });
+
+  // DELETE /api/store-observations/:id - Deletar observação
+  app.delete("/api/store-observations/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteStoreObservation(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Observação não encontrada" });
+      }
+      
+      io.emit("storeObservationDeleted", req.params.id);
+      
+      res.status(204).send();
+    } catch (error) {
+      console.error("Erro ao deletar observação:", error);
+      res.status(500).json({ error: "Erro ao deletar observação" });
     }
   });
 
