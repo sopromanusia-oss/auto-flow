@@ -6,6 +6,18 @@ import { z } from "zod";
 // Enums
 export const userRoleEnum = pgEnum("user_role", ["DONO", "EQUIPE"]);
 
+export const vehicleStatusEnum = pgEnum("vehicle_status", [
+  "Entrada",
+  "Em Diagnóstico",
+  "Em Reparos",
+  "Aguardando Peças",
+  "Em Higienização",
+  "Em Documentação",
+  "Pronto para Venda",
+  "Vendido",
+  "Arquivado"
+]);
+
 // Users table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -31,7 +43,10 @@ export const vehicles = pgTable("vehicles", {
   year: integer("year").notNull(),
   color: text("color").notNull(),
   plate: text("plate").notNull().unique(),
-  location: text("location").notNull().default("Entrada"),
+  location: text("location"), // deprecated - kept for migration only
+  status: vehicleStatusEnum("status").notNull().default("Entrada"),
+  physicalLocation: text("physical_location"),
+  physicalLocationDetail: text("physical_location_detail"),
   kmOdometer: integer("km_odometer"),
   fuelType: text("fuel_type"),
   salePrice: integer("sale_price"), // stored in cents
@@ -78,8 +93,12 @@ export const vehicleHistory = pgTable("vehicle_history", {
   vehicleId: varchar("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
-  fromLocation: text("from_location"),
-  toLocation: text("to_location").notNull(),
+  fromLocation: text("from_location"), // deprecated - kept for migration
+  toLocation: text("to_location"), // deprecated - kept for migration
+  fromStatus: vehicleStatusEnum("from_status"),
+  toStatus: vehicleStatusEnum("to_status").notNull(),
+  fromPhysicalLocation: text("from_physical_location"),
+  toPhysicalLocation: text("to_physical_location"),
   userId: varchar("user_id")
     .notNull()
     .references(() => users.id),
