@@ -16,7 +16,8 @@ import {
   checklistItems,
   checklistCategories,
   getChecklistStats,
-  getChecklistItemStatus
+  getChecklistItemStatus,
+  normalizeChecklistData
 } from "@shared/checklistUtils";
 
 export default function Checklists() {
@@ -36,13 +37,14 @@ export default function Checklists() {
       : activeVehicles.filter(v => v.id === selectedVehicle);
 
   const getVehicleChecklistStats = (vehicle: any) => {
-    return getChecklistStats(vehicle.checklist || {});
+    const normalizedChecklist = normalizeChecklistData(vehicle.checklist);
+    return getChecklistStats(normalizedChecklist);
   };
 
   const getCategoryStatus = (vehicle: any, category: keyof typeof checklistItems) => {
-    const checklist = vehicle.checklist || {};
+    const normalizedChecklist = normalizeChecklistData(vehicle.checklist);
     const categoryItems = checklistItems[category];
-    const completed = (checklist[category] || []).length;
+    const completed = (normalizedChecklist[category] || []).length;
     return {
       completed,
       total: categoryItems.length,
@@ -138,7 +140,8 @@ export default function Checklists() {
                         </div>
                         <div className="space-y-1">
                           {items.map((itemName, idx) => {
-                            const itemStatus = getChecklistItemStatus(category, itemName, vehicle.checklist || {});
+                            const normalizedChecklist = normalizeChecklistData(vehicle.checklist);
+                            const itemStatus = getChecklistItemStatus(category, itemName, normalizedChecklist);
                             return (
                               <div
                                 key={idx}
