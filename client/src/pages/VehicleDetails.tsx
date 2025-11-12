@@ -29,6 +29,17 @@ export default function VehicleDetails() {
   const [isEditCostOpen, setIsEditCostOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const [checklist, setChecklist] = useState<{
+    mecanica: string[];
+    estetica: string[];
+    documentacao: string[];
+    preparacao: string[];
+  }>({
+    mecanica: [],
+    estetica: [],
+    documentacao: [],
+    preparacao: []
+  });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -51,7 +62,15 @@ export default function VehicleDetails() {
     if (vehicle?.notes !== undefined) {
       setNotes(vehicle.notes || "");
     }
-  }, [vehicle?.notes]);
+    if (vehicle?.checklist) {
+      setChecklist({
+        mecanica: vehicle.checklist.mecanica || [],
+        estetica: vehicle.checklist.estetica || [],
+        documentacao: vehicle.checklist.documentacao || [],
+        preparacao: vehicle.checklist.preparacao || []
+      });
+    }
+  }, [vehicle?.notes, vehicle?.checklist]);
 
   const saveNotes = async () => {
     setIsSavingNotes(true);
@@ -83,6 +102,36 @@ export default function VehicleDetails() {
       });
     } finally {
       setIsSavingNotes(false);
+    }
+  };
+
+  const toggleChecklistItem = async (category: keyof typeof checklist, item: string) => {
+    const currentItems = checklist[category];
+    const newItems = currentItems.includes(item)
+      ? currentItems.filter(i => i !== item)
+      : [...currentItems, item];
+
+    const newChecklist = { ...checklist, [category]: newItems };
+    setChecklist(newChecklist);
+
+    try {
+      const response = await fetch(`/api/vehicles/${vehicleId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checklist: newChecklist }),
+      });
+
+      if (!response.ok) throw new Error("Erro ao salvar checklist");
+
+      await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+    } catch (error) {
+      setChecklist(checklist);
+      toast({
+        title: "Erro ao atualizar checklist",
+        description: "Ocorreu um erro. Tente novamente.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -561,7 +610,10 @@ export default function VehicleDetails() {
                     "Pneus e rodas"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox />
+                      <Checkbox
+                        checked={checklist.mecanica.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('mecanica', item)}
+                      />
                       <span className="text-sm">{item}</span>
                     </label>
                   ))}
@@ -585,7 +637,10 @@ export default function VehicleDetails() {
                     "Polimento"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox />
+                      <Checkbox
+                        checked={checklist.estetica.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('estetica', item)}
+                      />
                       <span className="text-sm">{item}</span>
                     </label>
                   ))}
@@ -601,15 +656,18 @@ export default function VehicleDetails() {
                 </div>
                 <div className="space-y-2">
                   {[
-                    "CRLV em dia",
-                    "IPVA quitado",
-                    "Multas verificadas",
-                    "Transferência iniciada",
+                    "CRLV atualizado",
+                    "Transferência liberada",
+                    "Multas quitadas",
+                    "IPVA em dia",
                     "Laudo cautelar",
-                    "Documentação completa"
+                    "Vistoria"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox />
+                      <Checkbox
+                        checked={checklist.documentacao.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('documentacao', item)}
+                      />
                       <span className="text-sm">{item}</span>
                     </label>
                   ))}
@@ -628,12 +686,15 @@ export default function VehicleDetails() {
                     "Fotos profissionais",
                     "Anúncio criado",
                     "Preço definido",
-                    "Veículo lavado",
-                    "Test drive pronto",
-                    "Autorizado para venda"
+                    "Checklist completo",
+                    "Documentação OK",
+                    "Pronto para exposição"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox />
+                      <Checkbox
+                        checked={checklist.preparacao.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('preparacao', item)}
+                      />
                       <span className="text-sm">{item}</span>
                     </label>
                   ))}
