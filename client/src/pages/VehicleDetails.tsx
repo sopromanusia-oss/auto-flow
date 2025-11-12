@@ -302,13 +302,25 @@ export default function VehicleDetails() {
           </TabsContent>
 
           <TabsContent value="historico">
-            <VehicleTimeline events={history.map((h: any) => ({
-              id: h.id,
-              status: h.toLocation,
-              date: new Date(h.createdAt).toLocaleString('pt-BR'),
-              user: h.userId,
-              notes: h.notes
-            }))} />
+            <VehicleTimeline events={history.map((h: any) => {
+              let statusText = h.toStatus || h.toLocation || "Status atualizado";
+              
+              if (h.fromStatus && h.toStatus) {
+                statusText = `${h.fromStatus} → ${h.toStatus}`;
+              }
+              
+              if (h.toPhysicalLocation && h.toPhysicalLocation !== "__none__") {
+                statusText += ` (📍 ${h.toPhysicalLocation})`;
+              }
+              
+              return {
+                id: h.id,
+                status: statusText,
+                date: new Date(h.createdAt).toLocaleString('pt-BR'),
+                user: h.userId,
+                notes: h.notes
+              };
+            })} />
           </TabsContent>
 
           <TabsContent value="custos">

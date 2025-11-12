@@ -37,6 +37,7 @@ export interface IStorage {
   getVehicleHistory(vehicleId: string): Promise<VehicleHistory[]>;
   addVehicleHistory(history: InsertVehicleHistory): Promise<VehicleHistory>;
   
+  getAllCosts(): Promise<VehicleCost[]>;
   getVehicleCosts(vehicleId: string): Promise<VehicleCost[]>;
   addVehicleCost(cost: InsertVehicleCost): Promise<VehicleCost>;
   updateVehicleCost(id: string, updates: Partial<InsertVehicleCost>): Promise<VehicleCost | undefined>;
@@ -119,6 +120,11 @@ export class DatabaseStorage implements IStorage {
   async addVehicleHistory(insertHistory: InsertVehicleHistory): Promise<VehicleHistory> {
     const result = await db.insert(vehicleHistory).values(insertHistory).returning();
     return result[0];
+  }
+
+  async getAllCosts(): Promise<VehicleCost[]> {
+    return await db.select().from(vehicleCosts)
+      .orderBy(desc(vehicleCosts.date));
   }
 
   async getVehicleCosts(vehicleId: string): Promise<VehicleCost[]> {

@@ -210,6 +210,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // GET /api/costs/all - Buscar todos os custos (para análise geral)
+  app.get("/api/costs/all", async (req, res) => {
+    try {
+      const costs = await storage.getAllCosts();
+      res.json(costs);
+    } catch (error) {
+      console.error("Erro ao buscar todos os custos:", error);
+      res.status(500).json({ error: "Erro ao buscar todos os custos" });
+    }
+  });
+
   // GET /api/vehicles/:id/costs - Buscar custos do veículo
   app.get("/api/vehicles/:id/costs", async (req, res) => {
     try {

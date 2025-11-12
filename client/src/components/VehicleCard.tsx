@@ -14,6 +14,7 @@ export interface VehicleCardProps {
   timeInStatus: string;
   hasNotes?: boolean;
   plate?: string;
+  salePrice?: number; // in cents
 }
 
 export function VehicleCard({
@@ -27,6 +28,7 @@ export function VehicleCard({
   timeInStatus,
   hasNotes = false,
   plate,
+  salePrice,
 }: VehicleCardProps) {
   const [, setLocation] = useLocation();
 
@@ -83,6 +85,14 @@ export function VehicleCard({
           <div className="mt-2 text-sm">
             <span className="text-muted-foreground">Placa:</span>
             <span className="ml-1 text-card-foreground font-medium">{plate}</span>
+          </div>
+        )}
+        {salePrice && salePrice > 0 && (
+          <div className="mt-2 text-sm">
+            <span className="text-muted-foreground">Preço:</span>
+            <span className="ml-1 text-card-foreground font-bold text-green-600">
+              R$ {(salePrice / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
           </div>
         )}
         <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
