@@ -22,10 +22,10 @@ export function FinancialSummary() {
     return sum + (v.salePrice || 0);
   }, 0);
 
-  // Calcular custos totais de todos os veículos ativos
+  // Calcular custos totais APENAS dos veículos prontos para venda (mesma coorte)
   const totalCosts = allCosts
     .filter((cost: any) => {
-      const vehicle = activeVehicles.find(v => v.id === cost.vehicleId);
+      const vehicle = readyForSale.find(v => v.id === cost.vehicleId);
       return !!vehicle;
     })
     .reduce((sum, cost: any) => sum + cost.value, 0);
@@ -78,7 +78,7 @@ export function FinancialSummary() {
             {formatCurrency(totalCosts)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            {activeVehicles.length} {activeVehicles.length === 1 ? 'veículo ativo' : 'veículos ativos'}
+            {readyForSale.length} {readyForSale.length === 1 ? 'veículo pronto' : 'veículos prontos'}
           </p>
         </CardContent>
       </Card>
