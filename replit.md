@@ -12,23 +12,45 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### November 12, 2025 - Analytics & Reporting Features
+
+**New Features Implemented:**
+1. **Vehicle History Fixed** - Histórico de movimentações now displays properly, showing status transitions and physical location changes
+2. **Sale Price Display** - Vehicle cards on Kanban now show sale price when configured (formatted in BRL)
+3. **Interactive Cost Analytics** - "Custo Médio" metric is now clickable, opening detailed breakdown modal with:
+   - Cost analysis by category (with visual progress bars)
+   - Cost breakdown by vehicle
+   - Top 10 largest expenses with details
+   - Date filtering (current month, last month, last 3/6 months, all periods)
+4. **Functional Reports Page** - Complete analytics dashboard with:
+   - Summary cards (total vehicles, ready for sale, total costs, average days)
+   - Bar chart: Vehicle distribution by status
+   - Line chart: Average time per pipeline stage
+   - Pie chart: Cost distribution by category
+   - Table: Top 10 vehicles with longest time in current status
+   - Date range filtering for all visualizations
+5. **Improved Metrics** - "Tempo Médio" renamed to "Tempo Médio no Pipeline" for clarity
+
+**Technical Implementation:**
+- Created `CostBreakdownDialog.tsx` component with recharts integration
+- New API endpoint: `GET /api/costs/all` for global cost analytics
+- Updated `GET /api/vehicles` to include `createdAt`, `locationChangedAt`, `salePrice` fields
+- Enhanced `Reports.tsx` with full data visualization using recharts (Bar, Line, Pie charts)
+- Storage layer: Added `getAllCosts()` method to DatabaseStorage
+
+**Status Enum Cleanup:**
+- Reduced from 9 to 8 status values (removed "Em Diagnóstico", merged with "Em Reparos")
+- Current pipeline: Entrada → Em Reparos → Aguardando Peças → Em Higienização → Em Documentação → Pronto para Venda → Vendido → Arquivado
+- Kanban displays 6 active columns (excludes Vendido and Arquivado)
+
 ### November 12, 2025 - Status and Physical Location Separation
 
 **Architectural Change:** Separated vehicle status (pipeline stage) from physical location to support the business requirement where a vehicle can be "Pronto para Venda" (ready for sale) while physically located at "Outra Loja" (another dealership).
 
 **Database Schema Updates:**
-- Added `status` field (enum): Tracks the vehicle's position in the operational pipeline with 9 states:
-  - Entrada (intake)
-  - Em Diagnóstico (in diagnostic)
-  - Em Reparos (in repairs)
-  - Aguardando Peças (awaiting parts)
-  - Em Higienização (in cleaning)
-  - Em Documentação (in documentation)
-  - Pronto para Venda (ready for sale)
-  - Vendido (sold)
-  - Arquivado (archived)
-- Added `physicalLocation` field (optional): Tracks where the vehicle physically is (e.g., "Pátio da Loja", "Casa", "Oficina", "Higienização", "Outra Loja")
-- Added `physicalLocationDetail` field (optional): Allows specifying details for any physical location (e.g., "Oficina - Paulo", "Outra Loja - Loja do João")
+- Added `status` field (enum): Tracks the vehicle's position in the operational pipeline (8 states total)
+- Added `physicalLocation` field (optional): Tracks where the vehicle physically is
+- Added `physicalLocationDetail` field (optional): Allows specifying details for any physical location
 - Deprecated `location` field: Now used only for backward compatibility, returns `status` value
 
 **Migration:**
@@ -36,16 +58,16 @@ Preferred communication style: Simple, everyday language.
 - Migration script: `server/migrate-location-to-status.ts`
 
 **Frontend Changes:**
-- ChangeLocationDialog: Refactored to use two separate selects for Status (required) and Physical Location (optional with detail)
-- VehicleDetailsHeader: Badge shows pipeline status, secondary line shows physical location if set
-- KanbanBoard: 7 columns organized by pipeline status (excluding Vendido and Arquivado from main view)
-- Dashboard: Status-based filtering
+- ChangeLocationDialog: Two separate selects for Status (required) and Physical Location (optional)
+- VehicleDetailsHeader: Badge shows pipeline status, secondary line shows physical location
+- KanbanBoard: 6 active columns organized by pipeline status
+- VehicleCard: Now displays sale price when available
 
 **Backend Changes:**
-- GET /api/vehicles: Returns `status`, `physicalLocation`, `physicalLocationDetail` separately (+ deprecated `location` = `status`)
+- GET /api/vehicles: Returns full vehicle data including timestamps and pricing
 - PATCH /api/vehicles: Updates status and/or physical location independently
 - Vehicle history: Tracks status and physical location changes separately
-- `locationChangedAt` timestamp: Updates only when status changes (not when physical location changes)
+- `locationChangedAt` timestamp: Updates only when status changes
 
 ## System Architecture
 
