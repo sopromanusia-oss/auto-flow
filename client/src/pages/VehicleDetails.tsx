@@ -5,14 +5,13 @@ import { VehicleTimeline } from "@/components/VehicleTimeline";
 import { VehicleCosts } from "@/components/VehicleCosts";
 import { AdGenerator } from "@/components/AdGenerator";
 import { Card } from "@/components/ui/card";
-import bmwImg from "@assets/stock_images/bmw_320i_black_luxur_4b30c2e9.jpg";
 
 export default function VehicleDetails() {
   const [activeTab, setActiveTab] = useState("visao-geral");
 
   //TODO: remove mock functionality - replace with real data from backend
   const mockVehicle = {
-    image: bmwImg,
+    image: "/api/placeholder/400/300",
     brand: "BMW",
     model: "320i",
     year: 2021,
