@@ -12,6 +12,20 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+### November 12, 2025 - Status Filter in Vehicles Page
+
+**New Feature:**
+- Added status filter dropdown in the Vehicles page
+- Users can now filter vehicles by status (Entrada, Em Reparos, Pronto para Venda, etc.)
+- Works in combination with the existing search functionality
+- Filter includes "Todos os Status" option to view all vehicles
+
+**Technical Implementation:**
+- Added Select component from shadcn/ui to Vehicles.tsx
+- Created STATUS_OPTIONS array with all 8 vehicle status values
+- Enhanced filteredVehicles logic to combine search term + status filter
+- Updated vehicle cards to display `vehicle.status` instead of deprecated `vehicle.location`
+
 ### November 12, 2025 - History Editing & Complete Location Tracking
 
 **New Features Implemented:**

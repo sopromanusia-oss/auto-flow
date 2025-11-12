@@ -5,17 +5,43 @@ import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
 import { AddVehicleDialog } from "@/components/AddVehicleDialog";
 import { Link } from "wouter";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "Todos os Status" },
+  { value: "Entrada", label: "Entrada" },
+  { value: "Em Reparos", label: "Em Reparos" },
+  { value: "Aguardando Peças", label: "Aguardando Peças" },
+  { value: "Em Higienização", label: "Em Higienização" },
+  { value: "Em Documentação", label: "Em Documentação" },
+  { value: "Pronto para Venda", label: "Pronto para Venda" },
+  { value: "Vendido", label: "Vendido" },
+  { value: "Arquivado", label: "Arquivado" },
+];
 
 export default function Vehicles() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const { data: vehicles = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/vehicles"],
   });
 
-  const filteredVehicles = vehicles.filter((vehicle: any) =>
-    `${vehicle.brand} ${vehicle.model} ${vehicle.plate}`.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredVehicles = vehicles.filter((vehicle: any) => {
+    const matchesSearch = `${vehicle.brand} ${vehicle.model} ${vehicle.plate}`
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
+    
+    const matchesStatus = statusFilter === "all" || vehicle.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  });
 
   return (
     <div className="flex h-full flex-col p-8">
@@ -29,8 +55,8 @@ export default function Vehicles() {
         <AddVehicleDialog />
       </div>
 
-      <div className="mb-6">
-        <div className="relative">
+      <div className="mb-6 flex gap-4">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Buscar veículo por marca, modelo ou placa..."
@@ -39,6 +65,18 @@ export default function Vehicles() {
             className="pl-10"
           />
         </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[240px]">
+            <SelectValue placeholder="Filtrar por status" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -73,7 +111,7 @@ export default function Vehicles() {
                     <p>Ano: {vehicle.year}</p>
                     <p>Placa: {vehicle.plate}</p>
                     <p className="font-medium text-foreground">
-                      {vehicle.location}
+                      {vehicle.status}
                     </p>
                   </div>
                 </CardContent>
