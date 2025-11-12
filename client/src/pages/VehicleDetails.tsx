@@ -1,24 +1,45 @@
 import { useState } from "react";
+import { useParams } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VehicleDetailsHeader } from "@/components/VehicleDetailsHeader";
 import { VehicleTimeline } from "@/components/VehicleTimeline";
 import { VehicleCosts } from "@/components/VehicleCosts";
 import { AdGenerator } from "@/components/AdGenerator";
+import { EditVehicleDialog } from "@/components/EditVehicleDialog";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function VehicleDetails() {
+  const params = useParams();
+  const vehicleId = params.id || "";
   const [activeTab, setActiveTab] = useState("visao-geral");
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
-  //TODO: remove mock functionality - replace with real data from backend
-  const mockVehicle = {
-    image: "/api/placeholder/400/300",
-    brand: "BMW",
-    model: "320i",
-    year: 2021,
-    plate: "DEF-9012",
-    color: "Preto",
-    location: "Mecânica",
-  };
+  const { data: vehicle, isLoading } = useQuery<any>({
+    queryKey: [`/api/vehicles/${vehicleId}`],
+    enabled: !!vehicleId,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex h-full flex-col p-8">
+        <Skeleton className="h-32 w-full mb-4" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  if (!vehicle) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <Card className="p-8 text-center">
+          <h2 className="text-2xl font-bold text-foreground">Veículo não encontrado</h2>
+          <p className="mt-2 text-muted-foreground">O veículo que você procura não existe.</p>
+        </Card>
+      </div>
+    );
+  }
 
   const mockTimeline = [
     {
@@ -77,9 +98,22 @@ export default function VehicleDetails() {
   return (
     <div className="flex h-full flex-col">
       <VehicleDetailsHeader
-        {...mockVehicle}
-        onBack={() => console.log("Voltar clicado")}
-        onEdit={() => console.log("Editar clicado")}
+        image={vehicle.images?.[0]?.imageUrl || "/api/placeholder/400/300"}
+        brand={vehicle.brand}
+        model={vehicle.model}
+        year={vehicle.year}
+        plate={vehicle.plate}
+        color={vehicle.color}
+        location={vehicle.location}
+        onBack={() => window.history.back()}
+        onEdit={() => setIsEditDialogOpen(true)}
+      />
+
+      <EditVehicleDialog
+        vehicleId={vehicleId}
+        vehicle={vehicle}
+        open={isEditDialogOpen}
+        onOpenChange={setIsEditDialogOpen}
       />
 
       <div className="flex-1 overflow-y-auto p-8">
@@ -120,31 +154,31 @@ export default function VehicleDetails() {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Marca</p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.brand}
+                    {vehicle.brand}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Modelo</p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.model}
+                    {vehicle.model}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Ano</p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.year}
+                    {vehicle.year}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Cor</p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.color}
+                    {vehicle.color}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Placa</p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.plate}
+                    {vehicle.plate}
                   </p>
                 </div>
                 <div>
@@ -152,7 +186,19 @@ export default function VehicleDetails() {
                     Localização Atual
                   </p>
                   <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {mockVehicle.location}
+                    {vehicle.location}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Combustível</p>
+                  <p className="mt-1 text-base font-semibold text-card-foreground">
+                    {vehicle.fuelType || "Não informado"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Quilometragem</p>
+                  <p className="mt-1 text-base font-semibold text-card-foreground">
+                    {vehicle.kmOdometer ? `${vehicle.kmOdometer} km` : "Não informada"}
                   </p>
                 </div>
               </div>
@@ -183,19 +229,13 @@ export default function VehicleDetails() {
 
           <TabsContent value="anuncio">
             <AdGenerator
+              vehicleId={vehicleId}
               vehicleData={{
-                brand: mockVehicle.brand,
-                model: mockVehicle.model,
-                year: mockVehicle.year,
-                color: mockVehicle.color,
-                features: [
-                  "Ar condicionado digital",
-                  "Direção elétrica",
-                  "Bancos de couro",
-                  "Rodas de liga leve",
-                  "Sensor de estacionamento",
-                  "Multimídia com tela touch",
-                ],
+                brand: vehicle.brand,
+                model: vehicle.model,
+                year: vehicle.year,
+                color: vehicle.color,
+                features: vehicle.features || [],
               }}
             />
           </TabsContent>

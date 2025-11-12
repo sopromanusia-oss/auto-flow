@@ -7,13 +7,21 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import Dashboard from "@/pages/Dashboard";
 import VehicleDetails from "@/pages/VehicleDetails";
+import Vehicles from "@/pages/Vehicles";
+import Reports from "@/pages/Reports";
+import Documents from "@/pages/Documents";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/veiculos" component={Vehicles} />
       <Route path="/veiculo/:id" component={VehicleDetails} />
+      <Route path="/relatorios" component={Reports} />
+      <Route path="/documentos" component={Documents} />
+      <Route path="/configuracoes" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );

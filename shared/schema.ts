@@ -7,9 +7,8 @@ import { z } from "zod";
 export const userRoleEnum = pgEnum("user_role", ["DONO", "EQUIPE"]);
 export const vehicleLocationEnum = pgEnum("vehicle_location", [
   "Entrada",
-  "Lavagem",
+  "Higienização/Funilaria",
   "Mecânica",
-  "Funilaria",
   "Documentação",
   "Pronto para Venda",
 ]);

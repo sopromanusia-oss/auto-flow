@@ -27,9 +27,8 @@ export function VehicleDetailsHeader({
 }: VehicleDetailsHeaderProps) {
   const locationColors: Record<string, string> = {
     "Entrada": "bg-blue-600",
-    "Lavagem": "bg-cyan-600",
+    "Higienização/Funilaria": "bg-cyan-600",
     "Mecânica": "bg-amber-600",
-    "Funilaria": "bg-orange-600",
     "Documentação": "bg-purple-600",
     "Pronto para Venda": "bg-green-600",
   };

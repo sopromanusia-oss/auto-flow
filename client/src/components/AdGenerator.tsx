@@ -6,6 +6,7 @@ import { Sparkles, Copy, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface AdGeneratorProps {
+  vehicleId: string;
   vehicleData: {
     brand: string;
     model: string;
@@ -15,7 +16,7 @@ interface AdGeneratorProps {
   };
 }
 
-export function AdGenerator({ vehicleData }: AdGeneratorProps) {
+export function AdGenerator({ vehicleId, vehicleData }: AdGeneratorProps) {
   const [generatedAd, setGeneratedAd] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -24,30 +25,35 @@ export function AdGenerator({ vehicleData }: AdGeneratorProps) {
   const handleGenerate = async () => {
     setIsGenerating(true);
     
-    // TODO: Integrar com OpenAI API
-    setTimeout(() => {
-      const mockAd = `🚗 ${vehicleData.brand} ${vehicleData.model} ${vehicleData.year} - Oportunidade Imperdível!
+    try {
+      const response = await fetch(`/api/vehicles/${vehicleId}/generate-ad`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
-✨ Veículo em excelente estado de conservação
-🎨 Cor: ${vehicleData.color}
-📅 Ano: ${vehicleData.year}
+      if (!response.ok) {
+        throw new Error("Erro ao gerar anúncio");
+      }
 
-${vehicleData.features && vehicleData.features.length > 0 ? `🔧 Principais características:\n${vehicleData.features.map(f => `• ${f}`).join('\n')}\n` : ''}
-💎 Totalmente revisado e pronto para você!
-
-📞 Entre em contato e agende seu test-drive!
-📍 Capoeiras Automóveis - Qualidade e Confiança
-
-#${vehicleData.brand} #${vehicleData.model} #Seminovos #CarrosUsados`;
-
-      setGeneratedAd(mockAd);
-      setIsGenerating(false);
+      const data = await response.json();
+      setGeneratedAd(data.adText);
       
       toast({
         title: "Anúncio gerado com sucesso!",
-        description: "O texto está pronto para ser copiado.",
+        description: "O texto foi criado pela IA e está pronto para ser copiado.",
       });
-    }, 2000);
+    } catch (error) {
+      console.error("Erro ao gerar anúncio:", error);
+      toast({
+        title: "Erro ao gerar anúncio",
+        description: "Não foi possível gerar o anúncio. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleCopy = async () => {

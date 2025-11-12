@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import multer from "multer";
 import { z } from "zod";
 import { insertVehicleSchema, insertVehicleCostSchema } from "@shared/schema";
+import OpenAI from "openai";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -262,6 +263,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao calcular métricas:", error);
       res.status(500).json({ error: "Erro ao calcular métricas" });
+    }
+  });
+
+  // POST /api/vehicles/:id/generate-ad - Gerar anúncio com OpenAI
+  app.post("/api/vehicles/:id/generate-ad", async (req, res) => {
+    try {
+      if (!process.env.OPENAI_API_KEY) {
+        return res.status(500).json({ error: "Chave da API OpenAI não configurada" });
+      }
+
+      const vehicle = await storage.getVehicle(req.params.id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+
+      const openai = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+      });
+
+      const features = vehicle.features?.join(", ") || "Informações não disponíveis";
+      const notes = vehicle.notes || "Nenhuma observação adicional";
+
+      const prompt = `Você é um redator de publicidade especialista em vendas de carros para a loja 'Capoeiras Automóveis'. Crie um texto de anúncio curto, persuasivo e otimizado para redes sociais (Instagram/Facebook) para o seguinte veículo. Use emojis apropriados para chamar a atenção e termine com um chamado para ação, incluindo o nome da loja.
+
+**Dados do Veículo:**
+- Marca: ${vehicle.brand}
+- Modelo: ${vehicle.model}
+- Ano: ${vehicle.year}
+- Cor: ${vehicle.color}
+- Combustível: ${vehicle.fuelType || "Não informado"}
+- Quilometragem: ${vehicle.kmOdometer ? vehicle.kmOdometer + " km" : "Não informada"}
+- Opcionais Principais: ${features}
+- Observações: ${notes}
+
+Gere apenas o texto do anúncio.`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-3.5-turbo",
+        messages: [
+          {
+            role: "system",
+            content: "Você é um especialista em copywriting automotivo para redes sociais.",
+          },
+          {
+            role: "user",
+            content: prompt,
+          },
+        ],
+        temperature: 0.8,
+        max_tokens: 500,
+      });
+
+      const adText = completion.choices[0]?.message?.content || "";
+
+      res.json({ adText });
+    } catch (error) {
+      console.error("Erro ao gerar anúncio:", error);
+      res.status(500).json({ error: "Erro ao gerar anúncio com IA" });
     }
   });
 

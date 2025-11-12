@@ -21,9 +21,8 @@ export function KanbanBoard({ vehicles }: KanbanBoardProps) {
 
   const locations = [
     "Entrada",
-    "Lavagem",
+    "Higienização/Funilaria",
     "Mecânica",
-    "Funilaria",
     "Documentação",
     "Pronto para Venda",
   ];

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +53,7 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
   const [open, setOpen] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleFormSchema),
@@ -107,12 +109,13 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
         description: "O veículo foi cadastrado com sucesso.",
       });
 
+      await queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/metrics"] });
+      
       onAdd?.({ ...data, images });
       form.reset();
       setImages([]);
       setOpen(false);
-
-      window.location.reload();
     } catch (error) {
       toast({
         title: "Erro ao adicionar veículo",
@@ -245,9 +248,8 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="Entrada">Entrada</SelectItem>
-                        <SelectItem value="Lavagem">Lavagem</SelectItem>
+                        <SelectItem value="Higienização/Funilaria">Higienização/Funilaria</SelectItem>
                         <SelectItem value="Mecânica">Mecânica</SelectItem>
-                        <SelectItem value="Funilaria">Funilaria</SelectItem>
                         <SelectItem value="Documentação">Documentação</SelectItem>
                         <SelectItem value="Pronto para Venda">Pronto para Venda</SelectItem>
                       </SelectContent>
