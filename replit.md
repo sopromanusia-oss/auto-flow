@@ -39,6 +39,8 @@ Multer configured for in-memory storage (10MB limit), images stored in the datab
 - **Branding**: Capoeiras Automóveis logo integrated into sidebar and header.
 - **Analytics**: Interactive cost analytics modal and a comprehensive reports page with various charts and filters.
 - **Status Enum Cleanup**: Reduced vehicle status values from 9 to 8.
+- **Checklist Observations System** (November 2025): Checklist structure migrated from arrays of strings to arrays of ChecklistItem objects {item: string, observation?: string} to support item-specific notes. Backward compatibility maintained via automatic normalization of legacy data. Visual indicators implemented: green (completed), yellow (completed with attention/observation), red (pending).
+- **Observações Gerais Purpose**: Section reformulated from generic notes to specific tracking of store inventory (e.g., cleaning supplies, tire shine) and property maintenance reminders (e.g., heavy gate, broken lock).
 
 ## External Dependencies
 
