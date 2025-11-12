@@ -1,4 +1,4 @@
-import { LayoutDashboard, Car, Settings, BarChart3, StickyNote } from "lucide-react";
+import { LayoutDashboard, Car, Settings, BarChart3, StickyNote, CheckSquare } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -32,6 +32,11 @@ const menuItems = [
     title: "Anotações",
     url: "/anotacoes",
     icon: StickyNote,
+  },
+  {
+    title: "Checklists",
+    url: "/checklists",
+    icon: CheckSquare,
   },
   {
     title: "Configurações",

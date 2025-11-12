@@ -10,6 +10,7 @@ import VehicleDetails from "@/pages/VehicleDetails";
 import Vehicles from "@/pages/Vehicles";
 import Reports from "@/pages/Reports";
 import Notes from "@/pages/Notes";
+import Checklists from "@/pages/Checklists";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/vehicles/:id" component={VehicleDetails} />
       <Route path="/relatorios" component={Reports} />
       <Route path="/anotacoes" component={Notes} />
+      <Route path="/checklists" component={Checklists} />
       <Route path="/configuracoes" component={Settings} />
       <Route component={NotFound} />
     </Switch>
