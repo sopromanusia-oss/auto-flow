@@ -36,6 +36,11 @@ export function VehicleCosts({ costs, addCostTrigger }: VehicleCostsProps) {
     "Mecânica": "text-amber-500",
     "Estética": "text-cyan-500",
     "Documentação": "text-purple-500",
+    "Abastecimento": "text-green-500",
+    "Lavagem": "text-blue-500",
+    "Peças": "text-orange-500",
+    "Mão de Obra": "text-red-500",
+    "Acessórios": "text-pink-500",
   };
 
   return (

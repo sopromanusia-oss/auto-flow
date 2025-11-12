@@ -12,7 +12,6 @@ export const vehicleLocationEnum = pgEnum("vehicle_location", [
   "Documentação",
   "Pronto para Venda",
 ]);
-export const costCategoryEnum = pgEnum("cost_category", ["Mecânica", "Estética", "Documentação"]);
 
 // Users table
 export const users = pgTable("users", {
@@ -108,7 +107,7 @@ export const vehicleCosts = pgTable("vehicle_costs", {
   vehicleId: varchar("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
-  category: costCategoryEnum("category").notNull(),
+  category: text("category").notNull(),
   description: text("description").notNull(),
   value: integer("value").notNull(), // stored in cents
   date: timestamp("date").notNull(),

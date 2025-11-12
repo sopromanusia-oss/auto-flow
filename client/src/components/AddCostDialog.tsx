@@ -35,6 +35,7 @@ export function AddCostDialog({ vehicleId, trigger }: AddCostDialogProps) {
 
   const [formData, setFormData] = useState({
     category: "Mecânica",
+    customCategory: "",
     description: "",
     value: "",
     date: new Date().toISOString().split("T")[0],
@@ -46,14 +47,27 @@ export function AddCostDialog({ vehicleId, trigger }: AddCostDialogProps) {
 
     try {
       const valueInCents = Math.round(parseFloat(formData.value) * 100);
-
       const dateObj = new Date(formData.date + 'T12:00:00');
+      
+      const finalCategory = formData.category === "Outra" 
+        ? formData.customCategory.trim() 
+        : formData.category;
+
+      if (!finalCategory || finalCategory.length === 0) {
+        toast({
+          title: "Categoria inválida",
+          description: "Por favor, especifique a categoria quando selecionar 'Outra'.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
 
       const response = await fetch(`/api/vehicles/${vehicleId}/costs`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          category: formData.category,
+          category: finalCategory,
           description: formData.description,
           value: valueInCents,
           date: dateObj.toISOString(),
@@ -74,6 +88,7 @@ export function AddCostDialog({ vehicleId, trigger }: AddCostDialogProps) {
 
       setFormData({
         category: "Mecânica",
+        customCategory: "",
         description: "",
         value: "",
         date: new Date().toISOString().split("T")[0],
@@ -117,7 +132,7 @@ export function AddCostDialog({ vehicleId, trigger }: AddCostDialogProps) {
             <Label htmlFor="category">Categoria</Label>
             <Select
               value={formData.category}
-              onValueChange={(value) => setFormData({ ...formData, category: value })}
+              onValueChange={(value) => setFormData({ ...formData, category: value, customCategory: "" })}
             >
               <SelectTrigger id="category">
                 <SelectValue />
@@ -126,9 +141,28 @@ export function AddCostDialog({ vehicleId, trigger }: AddCostDialogProps) {
                 <SelectItem value="Mecânica">Mecânica</SelectItem>
                 <SelectItem value="Estética">Estética</SelectItem>
                 <SelectItem value="Documentação">Documentação</SelectItem>
+                <SelectItem value="Abastecimento">Abastecimento</SelectItem>
+                <SelectItem value="Lavagem">Lavagem</SelectItem>
+                <SelectItem value="Peças">Peças</SelectItem>
+                <SelectItem value="Mão de Obra">Mão de Obra</SelectItem>
+                <SelectItem value="Acessórios">Acessórios</SelectItem>
+                <SelectItem value="Outra">Outra</SelectItem>
               </SelectContent>
             </Select>
           </div>
+
+          {formData.category === "Outra" && (
+            <div className="space-y-2">
+              <Label htmlFor="customCategory">Especifique a Categoria</Label>
+              <Input
+                id="customCategory"
+                placeholder="Ex: Instalação de som"
+                value={formData.customCategory}
+                onChange={(e) => setFormData({ ...formData, customCategory: e.target.value })}
+                required
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Descrição</Label>
