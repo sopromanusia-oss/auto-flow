@@ -40,14 +40,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const timeDiff = now.getTime() - vehicle.locationChangedAt.getTime();
           const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
           
-          // Build location string for compatibility (deprecated)
-          let location: string = vehicle.status;
-          if (vehicle.physicalLocation) {
-            location = vehicle.physicalLocationDetail 
-              ? `${vehicle.physicalLocation} - ${vehicle.physicalLocationDetail}`
-              : vehicle.physicalLocation;
-          }
-          
           return {
             id: vehicle.id,
             brand: vehicle.brand,
@@ -55,7 +47,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             year: vehicle.year,
             color: vehicle.color,
             plate: vehicle.plate,
-            location, // deprecated - for compatibility
+            location: vehicle.status, // deprecated - returns status for compatibility
             status: vehicle.status,
             physicalLocation: vehicle.physicalLocation,
             physicalLocationDetail: vehicle.physicalLocationDetail,

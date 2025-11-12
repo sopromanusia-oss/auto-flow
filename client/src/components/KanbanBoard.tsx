@@ -17,13 +17,15 @@ interface KanbanBoardProps {
 
 export function KanbanBoard({ vehicles }: KanbanBoardProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [locationFilter, setLocationFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  const locations = [
+  const statusColumns = [
     "Entrada",
-    "Higienização/Funilaria",
-    "Mecânica",
-    "Documentação",
+    "Em Diagnóstico",
+    "Em Reparos",
+    "Aguardando Peças",
+    "Em Higienização",
+    "Em Documentação",
     "Pronto para Venda",
   ];
 
@@ -33,14 +35,16 @@ export function KanbanBoard({ vehicles }: KanbanBoardProps) {
       vehicle.model.toLowerCase().includes(searchTerm.toLowerCase()) ||
       vehicle.plate?.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesLocation =
-      locationFilter === "all" || vehicle.location === locationFilter;
+    const vehicleStatus = (vehicle as any).status;
+    const matchesStatus =
+      statusFilter === "all" || vehicleStatus === statusFilter;
 
-    return matchesSearch && matchesLocation;
+    return matchesSearch && matchesStatus;
   });
 
-  const getVehiclesByLocation = (location: string) =>
-    filteredVehicles.filter((v) => v.location === location);
+  const getVehiclesByStatus = (status: string) => {
+    return filteredVehicles.filter((v) => (v as any).status === status);
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -55,15 +59,15 @@ export function KanbanBoard({ vehicles }: KanbanBoardProps) {
             data-testid="input-search-vehicle"
           />
         </div>
-        <Select value={locationFilter} onValueChange={setLocationFilter}>
-          <SelectTrigger className="w-full sm:w-64" data-testid="select-location-filter">
-            <SelectValue placeholder="Filtrar por localização" />
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-full sm:w-64" data-testid="select-status-filter">
+            <SelectValue placeholder="Filtrar por status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todas as Localizações</SelectItem>
-            {locations.map((location) => (
-              <SelectItem key={location} value={location}>
-                {location}
+            <SelectItem value="all">Todos os Status</SelectItem>
+            {statusColumns.map((status) => (
+              <SelectItem key={status} value={status}>
+                {status}
               </SelectItem>
             ))}
           </SelectContent>
@@ -72,15 +76,15 @@ export function KanbanBoard({ vehicles }: KanbanBoardProps) {
 
       <div className="flex-1 overflow-x-auto">
         <div className="flex h-full gap-4 pb-4">
-          {locations.map((location) => {
-            const vehiclesInLocation = getVehiclesByLocation(location);
+          {statusColumns.map((status) => {
+            const vehiclesInStatus = getVehiclesByStatus(status);
             return (
               <KanbanColumn
-                key={location}
-                title={location}
-                count={vehiclesInLocation.length}
+                key={status}
+                title={status}
+                count={vehiclesInStatus.length}
               >
-                {vehiclesInLocation.map((vehicle) => (
+                {vehiclesInStatus.map((vehicle) => (
                   <VehicleCard key={vehicle.id} {...vehicle} />
                 ))}
               </KanbanColumn>
