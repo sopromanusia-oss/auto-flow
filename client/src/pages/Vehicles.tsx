@@ -17,9 +17,7 @@ const STATUS_OPTIONS = [
   { value: "all", label: "Todos os Status" },
   { value: "Entrada", label: "Entrada" },
   { value: "Em Reparos", label: "Em Reparos" },
-  { value: "Aguardando Peças", label: "Aguardando Peças" },
   { value: "Em Higienização", label: "Em Higienização" },
-  { value: "Em Documentação", label: "Em Documentação" },
   { value: "Pronto para Venda", label: "Pronto para Venda" },
   { value: "Vendido", label: "Vendido" },
   { value: "Arquivado", label: "Arquivado" },
@@ -37,6 +35,17 @@ export default function Vehicles() {
     const matchesSearch = `${vehicle.brand} ${vehicle.model} ${vehicle.plate}`
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
+    
+    // Oculta veículos arquivados por padrão, a menos que o filtro seja especificamente "Arquivado"
+    const isArchived = vehicle.status === "Arquivado";
+    if (statusFilter !== "Arquivado" && isArchived && statusFilter !== "all") {
+      return false;
+    }
+    
+    // Se o filtro for "all", exclui arquivados
+    if (statusFilter === "all" && isArchived) {
+      return false;
+    }
     
     const matchesStatus = statusFilter === "all" || vehicle.status === statusFilter;
     

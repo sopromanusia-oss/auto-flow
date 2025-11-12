@@ -59,7 +59,7 @@ export default function Reports() {
 
   const getVehiclesByStatusData = () => {
     const statusCount = new Map<string, number>();
-    const statuses = ["Entrada", "Em Reparos", "Aguardando Peças", "Em Higienização", "Em Documentação", "Pronto para Venda", "Vendido", "Arquivado"];
+    const statuses = ["Entrada", "Em Reparos", "Em Higienização", "Pronto para Venda", "Vendido", "Arquivado"];
     
     statuses.forEach(status => statusCount.set(status, 0));
     
