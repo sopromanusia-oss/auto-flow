@@ -63,9 +63,10 @@ export default function VehicleDetails() {
       });
 
       await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
-      const refreshed = await queryClient.refetchQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
-      if (refreshed && refreshed[0]?.data) {
-        setNotes(refreshed[0].data.notes || "");
+      await queryClient.refetchQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
+      const refreshedVehicle = queryClient.getQueryData<any>([`/api/vehicles/${vehicleId}`]);
+      if (refreshedVehicle) {
+        setNotes(refreshedVehicle.notes || "");
       }
     } catch (error) {
       toast({

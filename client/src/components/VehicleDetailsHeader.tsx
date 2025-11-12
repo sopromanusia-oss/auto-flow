@@ -35,8 +35,8 @@ export function VehicleDetailsHeader({
 
   return (
     <div className="border-b border-border bg-card">
-      <div className="p-6">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="p-4">
+        <div className="mb-3 flex items-center justify-between">
           <Button
             variant="ghost"
             size="sm"
@@ -57,8 +57,8 @@ export function VehicleDetailsHeader({
           </Button>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="relative aspect-video overflow-hidden rounded-lg">
+        <div className="flex items-center gap-4">
+          <div className="relative w-32 h-24 overflow-hidden rounded-lg flex-shrink-0">
             <img
               src={image}
               alt={`${brand} ${model}`}
@@ -66,25 +66,28 @@ export function VehicleDetailsHeader({
             />
           </div>
 
-          <div>
-            <div className="mb-4">
-              <Badge className={`${locationColors[location] || "bg-gray-600"} text-white border-0 mb-3`}>
-                {location}
-              </Badge>
-              <h1 className="text-3xl font-bold text-card-foreground">
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-2xl font-bold text-card-foreground">
                 {brand} {model}
               </h1>
-              <p className="mt-1 text-lg text-muted-foreground">{year}</p>
+              <Badge className={`${locationColors[location] || "bg-gray-600"} text-white border-0`}>
+                {location}
+              </Badge>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Placa</p>
-                <p className="mt-1 text-base font-semibold text-card-foreground">{plate}</p>
+            
+            <div className="flex items-center gap-6 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Ano:</span>
+                <span className="font-semibold text-card-foreground">{year}</span>
               </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Cor</p>
-                <p className="mt-1 text-base font-semibold text-card-foreground">{color}</p>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Placa:</span>
+                <span className="font-semibold text-card-foreground">{plate}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">Cor:</span>
+                <span className="font-semibold text-card-foreground">{color}</span>
               </div>
             </div>
           </div>

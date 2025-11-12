@@ -34,7 +34,17 @@ export function AdGenerator({ vehicleId, vehicleData }: AdGeneratorProps) {
       });
 
       if (!response.ok) {
-        throw new Error("Erro ao gerar anúncio");
+        const errorData = await response.json().catch(() => ({}));
+        
+        if (response.status === 401 || errorData.error?.includes("chave de API")) {
+          throw new Error("A chave da API da OpenAI não está configurada ou é inválida.");
+        } else if (response.status === 429 || errorData.error?.includes("quota") || errorData.error?.includes("limite")) {
+          throw new Error("Limite de uso da API da OpenAI excedido. Tente novamente mais tarde.");
+        } else if (response.status === 500) {
+          throw new Error("Erro no servidor ao gerar anúncio. Verifique os logs.");
+        } else {
+          throw new Error(errorData.error || "Erro ao gerar anúncio");
+        }
       }
 
       const data = await response.json();
@@ -46,9 +56,11 @@ export function AdGenerator({ vehicleId, vehicleData }: AdGeneratorProps) {
       });
     } catch (error) {
       console.error("Erro ao gerar anúncio:", error);
+      const errorMessage = error instanceof Error ? error.message : "Não foi possível gerar o anúncio. Tente novamente.";
+      
       toast({
         title: "Erro ao gerar anúncio",
-        description: "Não foi possível gerar o anúncio. Tente novamente.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
