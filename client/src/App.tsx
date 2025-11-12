@@ -9,7 +9,7 @@ import Dashboard from "@/pages/Dashboard";
 import VehicleDetails from "@/pages/VehicleDetails";
 import Vehicles from "@/pages/Vehicles";
 import Reports from "@/pages/Reports";
-import Documents from "@/pages/Documents";
+import Notes from "@/pages/Notes";
 import Settings from "@/pages/Settings";
 import NotFound from "@/pages/not-found";
 
@@ -21,7 +21,7 @@ function Router() {
       <Route path="/veiculo/:id" component={VehicleDetails} />
       <Route path="/vehicles/:id" component={VehicleDetails} />
       <Route path="/relatorios" component={Reports} />
-      <Route path="/documentos" component={Documents} />
+      <Route path="/anotacoes" component={Notes} />
       <Route path="/configuracoes" component={Settings} />
       <Route component={NotFound} />
     </Switch>

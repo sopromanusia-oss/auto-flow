@@ -1,4 +1,4 @@
-import { LayoutDashboard, Car, Settings, BarChart3, FileText } from "lucide-react";
+import { LayoutDashboard, Car, Settings, BarChart3, StickyNote } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -29,9 +29,9 @@ const menuItems = [
     icon: BarChart3,
   },
   {
-    title: "Documentos",
-    url: "/documentos",
-    icon: FileText,
+    title: "Anotações",
+    url: "/anotacoes",
+    icon: StickyNote,
   },
   {
     title: "Configurações",
