@@ -8,46 +8,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckSquare, CheckCircle2, Circle } from "lucide-react";
+import { CheckSquare } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
-
-const checklistItems = {
-  pneus: [
-    "Pneus Dianteiros",
-    "Pneus Traseiros"
-  ],
-  interior: [
-    "Estado dos Bancos",
-    "Limpeza Interior",
-    "Tapetes",
-    "Cintos de Segurança"
-  ],
-  somEletrica: [
-    "Radio/Som",
-    "Ar Condicionado",
-    "Vidros Elétricos",
-    "Travas Elétricas"
-  ],
-  lataria: [
-    "Estado Geral",
-    "Sem Arranhões",
-    "Faróis/Lanternas"
-  ],
-  documentacao: [
-    "CRLV em Dia",
-    "Manual",
-    "Chave Reserva"
-  ]
-};
-
-const checklistTitles = {
-  pneus: "PNEUS",
-  interior: "INTERIOR / BANCOS",
-  somEletrica: "SOM / ELÉTRICA",
-  lataria: "LATARIA / PINTURA",
-  documentacao: "DOCUMENTAÇÃO"
-};
+import { ChecklistItemStatus } from "@/components/ChecklistItemStatus";
+import { 
+  checklistItems,
+  checklistCategories,
+  getChecklistStats,
+  getChecklistItemStatus
+} from "@shared/checklistUtils";
 
 export default function Checklists() {
   const [selectedVehicle, setSelectedVehicle] = useState<string>("all");
@@ -65,18 +35,11 @@ export default function Checklists() {
       ? activeVehicles
       : activeVehicles.filter(v => v.id === selectedVehicle);
 
-  const getCompletionPercentage = (vehicle: any) => {
-    const checklist = vehicle.checklist || {};
-    const totalItems = Object.values(checklistItems).flat().length;
-    const validCategories = Object.keys(checklistItems);
-    const completedItems = validCategories
-      .map(cat => checklist[cat] || [])
-      .flat()
-      .filter((item): item is string => typeof item === "string").length;
-    return Math.round((completedItems / totalItems) * 100);
+  const getVehicleChecklistStats = (vehicle: any) => {
+    return getChecklistStats(vehicle.checklist || {});
   };
 
-  const getChecklistStatus = (vehicle: any, category: keyof typeof checklistItems) => {
+  const getCategoryStatus = (vehicle: any, category: keyof typeof checklistItems) => {
     const checklist = vehicle.checklist || {};
     const categoryItems = checklistItems[category];
     const completed = (checklist[category] || []).length;
@@ -148,7 +111,7 @@ export default function Checklists() {
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-bold text-primary">
-                      {getCompletionPercentage(vehicle)}%
+                      {getVehicleChecklistStats(vehicle).completionPercentage}%
                     </div>
                     <p className="text-xs text-muted-foreground">
                       Completo
@@ -159,39 +122,34 @@ export default function Checklists() {
               <CardContent>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                   {(Object.keys(checklistItems) as Array<keyof typeof checklistItems>).map((category) => {
-                    const status = getChecklistStatus(vehicle, category);
+                    const status = getCategoryStatus(vehicle, category);
                     const items = checklistItems[category];
-                    const completedItems = vehicle.checklist?.[category] || [];
 
                     return (
                       <div key={category} className="space-y-2">
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-semibold flex items-center gap-2">
                             <CheckSquare className="h-4 w-4 text-primary" />
-                            {checklistTitles[category]}
+                            {checklistCategories[category]}
                           </h3>
                           <span className="text-xs text-muted-foreground">
                             {status.completed}/{status.total}
                           </span>
                         </div>
                         <div className="space-y-1">
-                          {items.map((item, idx) => {
-                            const isCompleted = completedItems.includes(item);
+                          {items.map((itemName, idx) => {
+                            const itemStatus = getChecklistItemStatus(category, itemName, vehicle.checklist || {});
                             return (
                               <div
                                 key={idx}
                                 className={`flex items-center gap-2 text-xs p-1.5 rounded ${
-                                  isCompleted
+                                  itemStatus !== "pending"
                                     ? "text-foreground"
                                     : "text-muted-foreground"
                                 }`}
                               >
-                                {isCompleted ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 text-green-500 flex-shrink-0" />
-                                ) : (
-                                  <Circle className="h-3.5 w-3.5 flex-shrink-0" />
-                                )}
-                                <span className="truncate">{item}</span>
+                                <ChecklistItemStatus status={itemStatus} size={14} className="flex-shrink-0" />
+                                <span className="truncate">{itemName}</span>
                               </div>
                             );
                           })}
