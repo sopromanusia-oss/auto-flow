@@ -40,6 +40,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const timeDiff = now.getTime() - vehicle.locationChangedAt.getTime();
           const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
           
+          // Build location string for compatibility (deprecated)
+          let location: string = vehicle.status;
+          if (vehicle.physicalLocation) {
+            location = vehicle.physicalLocationDetail 
+              ? `${vehicle.physicalLocation} - ${vehicle.physicalLocationDetail}`
+              : vehicle.physicalLocation;
+          }
+          
           return {
             id: vehicle.id,
             brand: vehicle.brand,
@@ -47,7 +55,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             year: vehicle.year,
             color: vehicle.color,
             plate: vehicle.plate,
-            location: vehicle.location,
+            location, // deprecated - for compatibility
+            status: vehicle.status,
+            physicalLocation: vehicle.physicalLocation,
+            physicalLocationDetail: vehicle.physicalLocationDetail,
             image: images[0]?.imageUrl || null,
             timeInStatus: days === 0 ? "Hoje" : `${days} ${days === 1 ? "dia" : "dias"}`,
             hasNotes: !!vehicle.notes,
@@ -87,7 +98,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         year: parseInt(req.body.year),
         color: req.body.color,
         plate: req.body.plate,
-        location: req.body.location || "Entrada",
+        status: req.body.status || "Entrada",
+        physicalLocation: req.body.physicalLocation || null,
+        physicalLocationDetail: req.body.physicalLocationDetail || null,
         kmOdometer: req.body.kmOdometer != null && req.body.kmOdometer !== "" ? parseInt(req.body.kmOdometer) : null,
         fuelType: req.body.fuelType || null,
         features: req.body.features ? JSON.parse(req.body.features) : null,
@@ -137,15 +150,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const updates = req.body;
-      const locationChanged = updates.location && updates.location !== existingVehicle.location;
+      
+      // Detectar mudanças significativas em status ou localização física base
+      const statusChanged = updates.status && updates.status !== existingVehicle.status;
+      const physicalLocationChanged = 
+        updates.physicalLocation !== undefined && updates.physicalLocation !== existingVehicle.physicalLocation;
+
+      // Atualizar locationChangedAt apenas quando status muda
+      if (statusChanged) {
+        updates.locationChangedAt = new Date();
+      }
 
       const updatedVehicle = await storage.updateVehicle(req.params.id, updates);
 
-      if (locationChanged) {
+      // Criar histórico apenas se status OU localização física BASE mudaram
+      // (mudanças apenas em detail não geram histórico separado)
+      if (statusChanged || physicalLocationChanged) {
+        const newPhysicalLocation = updates.physicalLocation !== undefined 
+          ? updates.physicalLocation 
+          : existingVehicle.physicalLocation;
+        
         await storage.addVehicleHistory({
           vehicleId: req.params.id,
-          fromLocation: existingVehicle.location,
-          toLocation: updates.location,
+          fromStatus: existingVehicle.status || null,
+          toStatus: updates.status || existingVehicle.status,
+          fromPhysicalLocation: existingVehicle.physicalLocation || null,
+          toPhysicalLocation: newPhysicalLocation,
           userId: req.body.userId || "system",
           notes: req.body.moveNotes || req.body.historyNotes || null,
         });
@@ -337,7 +367,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const vehicles = await storage.getAllVehicles();
       
       const totalVehicles = vehicles.length;
-      const readyForSale = vehicles.filter(v => v.location === "Pronto para Venda").length;
+      const readyForSale = vehicles.filter(v => v.status === "Pronto para Venda").length;
       
       const allCosts = await Promise.all(
         vehicles.map(v => storage.getVehicleCosts(v.id))
