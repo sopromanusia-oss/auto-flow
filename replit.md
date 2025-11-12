@@ -12,19 +12,26 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### November 12, 2025 - Status Filter in Vehicles Page
+### November 12, 2025 - Vehicles Page Enhancements & Branding
 
-**New Feature:**
-- Added status filter dropdown in the Vehicles page
-- Users can now filter vehicles by status (Entrada, Em Reparos, Pronto para Venda, etc.)
-- Works in combination with the existing search functionality
-- Filter includes "Todos os Status" option to view all vehicles
+**New Features:**
+- **Sale Price Display**: Vehicle cards in the Vehicles page now show the sale price (if configured) in BRL format
+- **Status Filter**: Added status filter dropdown to filter vehicles by their pipeline status
+  - Works in combination with the existing search functionality
+  - Filter includes "Todos os Status" option to view all vehicles
+- **Company Branding**: Added Capoeiras Automóveis logo in strategic locations
+  - Sidebar header: Larger logo (h-12) for brand visibility
+  - Main header: Smaller minimalist logo (h-8) in top-right corner
+  - Logo file: `client/public/logo.png`
 
 **Technical Implementation:**
-- Added Select component from shadcn/ui to Vehicles.tsx
+- Updated Vehicles.tsx to display `vehicle.salePrice` formatted in BRL when available
+- Added Select component from shadcn/ui to Vehicles.tsx for status filtering
 - Created STATUS_OPTIONS array with all 8 vehicle status values
 - Enhanced filteredVehicles logic to combine search term + status filter
 - Updated vehicle cards to display `vehicle.status` instead of deprecated `vehicle.location`
+- Modified app-sidebar.tsx to replace icon with company logo
+- Modified App.tsx header to include logo in top-right corner
 
 ### November 12, 2025 - History Editing & Complete Location Tracking
 

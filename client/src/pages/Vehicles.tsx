@@ -113,6 +113,14 @@ export default function Vehicles() {
                     <p className="font-medium text-foreground">
                       {vehicle.status}
                     </p>
+                    {vehicle.salePrice && (
+                      <p className="text-base font-bold text-primary mt-2">
+                        {new Intl.NumberFormat('pt-BR', {
+                          style: 'currency',
+                          currency: 'BRL'
+                        }).format(vehicle.salePrice / 100)}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>

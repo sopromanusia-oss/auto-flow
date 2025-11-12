@@ -41,8 +41,14 @@ export default function App() {
           <div className="flex h-screen w-full">
             <AppSidebar />
             <div className="flex flex-1 flex-col">
-              <header className="flex h-14 items-center border-b border-border px-4">
+              <header className="flex h-14 items-center justify-between border-b border-border px-4">
                 <SidebarTrigger data-testid="button-sidebar-toggle" />
+                <img 
+                  src="/logo.png" 
+                  alt="Capoeiras Automóveis" 
+                  className="h-8 w-auto object-contain"
+                  style={{ mixBlendMode: 'screen' }}
+                />
               </header>
               <main className="flex-1 overflow-auto">
                 <Router />
