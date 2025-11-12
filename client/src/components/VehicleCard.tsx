@@ -1,6 +1,7 @@
 import { Clock, AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useLocation } from "wouter";
 
 export interface VehicleCardProps {
   id: string;
@@ -16,6 +17,7 @@ export interface VehicleCardProps {
 }
 
 export function VehicleCard({
+  id,
   image,
   brand,
   model,
@@ -26,6 +28,11 @@ export function VehicleCard({
   hasNotes = false,
   plate,
 }: VehicleCardProps) {
+  const [, setLocation] = useLocation();
+
+  const handleClick = () => {
+    setLocation(`/vehicles/${id}`);
+  };
   const locationColors: Record<string, string> = {
     "Entrada": "bg-blue-600",
     "Lavagem": "bg-cyan-600",
@@ -36,7 +43,11 @@ export function VehicleCard({
   };
 
   return (
-    <Card className="group relative overflow-hidden hover-elevate cursor-grab active:cursor-grabbing transition-all" data-testid={`card-vehicle-${plate}`}>
+    <Card 
+      onClick={handleClick}
+      className="group relative overflow-hidden hover-elevate cursor-pointer transition-all" 
+      data-testid={`card-vehicle-${plate}`}
+    >
       <div className="relative aspect-video overflow-hidden">
         <img
           src={image}
