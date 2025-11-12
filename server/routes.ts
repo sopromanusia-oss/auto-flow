@@ -52,6 +52,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             physicalLocation: vehicle.physicalLocation,
             physicalLocationDetail: vehicle.physicalLocationDetail,
             salePrice: vehicle.salePrice,
+            notes: vehicle.notes,
             createdAt: vehicle.createdAt,
             locationChangedAt: vehicle.locationChangedAt,
             image: images[0]?.imageUrl || null,

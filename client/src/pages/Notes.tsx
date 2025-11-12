@@ -1,10 +1,20 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "wouter";
 import { StickyNote, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function Notes() {
+  const [selectedVehicle, setSelectedVehicle] = useState<string>("all");
+  
   const { data: vehicles = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/vehicles"],
   });
@@ -12,6 +22,10 @@ export default function Notes() {
   const vehiclesWithNotes = vehicles.filter(
     (vehicle: any) => vehicle.notes && vehicle.notes.trim() !== ""
   );
+
+  const filteredVehicles = selectedVehicle === "all" 
+    ? vehiclesWithNotes 
+    : vehiclesWithNotes.filter((v: any) => v.id === selectedVehicle);
 
   return (
     <div className="flex h-full flex-col p-8">
@@ -21,6 +35,24 @@ export default function Notes() {
           Visualize todas as observações e detalhes importantes dos veículos
         </p>
       </div>
+
+      {!isLoading && vehiclesWithNotes.length > 0 && (
+        <div className="mb-6">
+          <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+            <SelectTrigger className="w-full md:w-[400px]">
+              <SelectValue placeholder="Filtrar por veículo" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os Veículos ({vehiclesWithNotes.length})</SelectItem>
+              {vehiclesWithNotes.map((vehicle: any) => (
+                <SelectItem key={vehicle.id} value={vehicle.id}>
+                  {vehicle.brand} {vehicle.model} - {vehicle.plate}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       {isLoading ? (
         <p className="text-muted-foreground">Carregando...</p>
@@ -33,7 +65,7 @@ export default function Notes() {
         </div>
       ) : (
         <div className="space-y-4">
-          {vehiclesWithNotes.map((vehicle: any) => (
+          {filteredVehicles.map((vehicle: any) => (
             <Link key={vehicle.id} href={`/veiculo/${vehicle.id}`}>
               <Card className="cursor-pointer transition-all hover:shadow-lg hover:border-primary">
                 <CardHeader className="pb-3">
@@ -88,9 +120,9 @@ export default function Notes() {
         </div>
       )}
 
-      {!isLoading && vehiclesWithNotes.length > 0 && (
+      {!isLoading && filteredVehicles.length > 0 && (
         <div className="mt-6 text-center text-sm text-muted-foreground">
-          {vehiclesWithNotes.length} {vehiclesWithNotes.length === 1 ? 'veículo' : 'veículos'} com anotações
+          Mostrando {filteredVehicles.length} de {vehiclesWithNotes.length} {vehiclesWithNotes.length === 1 ? 'veículo' : 'veículos'} com anotações
         </div>
       )}
     </div>
