@@ -29,7 +29,7 @@ const menuItems = [
     icon: BarChart3,
   },
   {
-    title: "Anotações",
+    title: "Observações Gerais",
     url: "/anotacoes",
     icon: StickyNote,
   },

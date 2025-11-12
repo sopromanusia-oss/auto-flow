@@ -30,9 +30,9 @@ export default function Notes() {
   return (
     <div className="flex h-full flex-col p-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">Anotações</h1>
+        <h1 className="text-3xl font-bold text-foreground">Observações Gerais</h1>
         <p className="mt-2 text-muted-foreground">
-          Visualize todas as observações e detalhes importantes dos veículos
+          Registre lembretes sobre a loja (estoque de materiais, manutenção) e observações importantes sobre os veículos
         </p>
       </div>
 
@@ -60,7 +60,7 @@ export default function Notes() {
         <div className="flex flex-col items-center justify-center py-12">
           <StickyNote className="h-16 w-16 text-muted-foreground mb-4" />
           <p className="text-lg text-muted-foreground">
-            Nenhum veículo com anotações no momento
+            Nenhuma observação geral registrada no momento
           </p>
         </div>
       ) : (
