@@ -2,14 +2,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Search, Plus } from "lucide-react";
+import { Search } from "lucide-react";
 import { AddVehicleDialog } from "@/components/AddVehicleDialog";
 import { Link } from "wouter";
 
 export default function Vehicles() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   const { data: vehicles = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/vehicles"],
@@ -28,10 +26,7 @@ export default function Vehicles() {
             Gerencie todos os veículos do estoque
           </p>
         </div>
-        <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Adicionar Veículo
-        </Button>
+        <AddVehicleDialog />
       </div>
 
       <div className="mb-6">
@@ -87,12 +82,6 @@ export default function Vehicles() {
           ))
         )}
       </div>
-
-      <AddVehicleDialog 
-        onAdd={(data) => {
-          console.log("Novo veículo:", data);
-        }} 
-      />
     </div>
   );
 }
