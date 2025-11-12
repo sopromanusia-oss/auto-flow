@@ -50,7 +50,7 @@ export function ChangeLocationDialog({
 
   const [formData, setFormData] = useState({
     status: currentStatus,
-    physicalLocation: currentPhysicalLocation || "",
+    physicalLocation: currentPhysicalLocation || "__none__",
     physicalLocationDetail: currentPhysicalLocationDetail || "",
     notes: "",
   });
@@ -59,7 +59,7 @@ export function ChangeLocationDialog({
     if (open) {
       setFormData({
         status: currentStatus,
-        physicalLocation: currentPhysicalLocation || "",
+        physicalLocation: currentPhysicalLocation || "__none__",
         physicalLocationDetail: currentPhysicalLocationDetail || "",
         notes: "",
       });
@@ -79,7 +79,7 @@ export function ChangeLocationDialog({
   ];
 
   const physicalLocationOptions = [
-    { value: "", label: "Não especificado" },
+    { value: "__none__", label: "Não especificado" },
     { value: "Pátio da Loja", label: "Pátio da Loja" },
     { value: "Casa", label: "Casa" },
     { value: "Oficina", label: "Oficina" },
@@ -97,8 +97,8 @@ export function ChangeLocationDialog({
         moveNotes: formData.notes || null,
       };
 
-      // Only include physical location if it's set
-      if (formData.physicalLocation) {
+      // Convert __none__ to null, otherwise use the value
+      if (formData.physicalLocation && formData.physicalLocation !== "__none__") {
         payload.physicalLocation = formData.physicalLocation;
         payload.physicalLocationDetail = formData.physicalLocationDetail.trim() || null;
       } else {
@@ -118,7 +118,7 @@ export function ChangeLocationDialog({
 
       // Build description for toast
       let description = `Status: ${formData.status}`;
-      if (formData.physicalLocation) {
+      if (formData.physicalLocation && formData.physicalLocation !== "__none__") {
         description += formData.physicalLocationDetail
           ? ` | Local: ${formData.physicalLocation} - ${formData.physicalLocationDetail}`
           : ` | Local: ${formData.physicalLocation}`;
@@ -206,7 +206,7 @@ export function ChangeLocationDialog({
             </Select>
           </div>
 
-          {formData.physicalLocation && (
+          {formData.physicalLocation && formData.physicalLocation !== "__none__" && (
             <div className="space-y-2">
               <Label htmlFor="physicalLocationDetail">
                 Detalhe da Localização (opcional)
