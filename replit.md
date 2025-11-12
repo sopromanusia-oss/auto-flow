@@ -15,7 +15,11 @@ Preferred communication style: Simple, everyday language.
 ### November 12, 2025 - Analytics & Reporting Features
 
 **New Features Implemented:**
-1. **Vehicle History Fixed** - Histórico de movimentações now displays properly, showing status transitions and physical location changes
+1. **Vehicle History Enhanced** - Histórico de movimentações now displays complete information:
+   - Status transitions with before/after states
+   - Physical location changes with full details (e.g., "Outra Loja - giaco")
+   - Tracks both base location and custom location details
+   - Created "system" user for automated history entries
 2. **Sale Price Display** - Vehicle cards on Kanban now show sale price when configured (formatted in BRL)
 3. **Interactive Cost Analytics** - "Custo Médio" metric is now clickable, opening detailed breakdown modal with:
    - Cost analysis by category (with visual progress bars)
@@ -37,11 +41,16 @@ Preferred communication style: Simple, everyday language.
 - Updated `GET /api/vehicles` to include `createdAt`, `locationChangedAt`, `salePrice` fields
 - Enhanced `Reports.tsx` with full data visualization using recharts (Bar, Line, Pie charts)
 - Storage layer: Added `getAllCosts()` method to DatabaseStorage
+- **Vehicle History Enhancement:**
+  - Added `fromPhysicalLocationDetail` and `toPhysicalLocationDetail` fields to `vehicle_history` table
+  - Backend now tracks and saves physical location details in history
+  - Frontend displays full location information (e.g., "📍 Outra Loja - giaco")
+  - Created "system" user in database for automated history entries
 
 **Status Enum Cleanup:**
 - Reduced from 9 to 8 status values (removed "Em Diagnóstico", merged with "Em Reparos")
 - Current pipeline: Entrada → Em Reparos → Aguardando Peças → Em Higienização → Em Documentação → Pronto para Venda → Vendido → Arquivado
-- Kanban displays 6 active columns (excludes Vendido and Arquivado)
+- Kanban displays 4 active columns: Entrada, Em Reparos, Em Higienização, Pronto para Venda
 
 ### November 12, 2025 - Status and Physical Location Separation
 

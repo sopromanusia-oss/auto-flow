@@ -165,12 +165,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ? updates.physicalLocation 
           : existingVehicle.physicalLocation;
         
+        const newPhysicalLocationDetail = updates.physicalLocationDetail !== undefined
+          ? updates.physicalLocationDetail
+          : existingVehicle.physicalLocationDetail;
+        
         await storage.addVehicleHistory({
           vehicleId: req.params.id,
           fromStatus: existingVehicle.status || null,
           toStatus: updates.status || existingVehicle.status,
           fromPhysicalLocation: existingVehicle.physicalLocation || null,
           toPhysicalLocation: newPhysicalLocation,
+          fromPhysicalLocationDetail: existingVehicle.physicalLocationDetail || null,
+          toPhysicalLocationDetail: newPhysicalLocationDetail,
           userId: req.body.userId || "system",
           notes: req.body.moveNotes || req.body.historyNotes || null,
         });

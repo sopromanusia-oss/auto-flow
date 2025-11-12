@@ -98,6 +98,8 @@ export const vehicleHistory = pgTable("vehicle_history", {
   toStatus: vehicleStatusEnum("to_status").notNull(),
   fromPhysicalLocation: text("from_physical_location"),
   toPhysicalLocation: text("to_physical_location"),
+  fromPhysicalLocationDetail: text("from_physical_location_detail"),
+  toPhysicalLocationDetail: text("to_physical_location_detail"),
   userId: varchar("user_id")
     .notNull()
     .references(() => users.id),

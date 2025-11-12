@@ -310,7 +310,11 @@ export default function VehicleDetails() {
               }
               
               if (h.toPhysicalLocation && h.toPhysicalLocation !== "__none__") {
-                statusText += ` (📍 ${h.toPhysicalLocation})`;
+                if (h.toPhysicalLocationDetail) {
+                  statusText += ` (📍 ${h.toPhysicalLocation} - ${h.toPhysicalLocationDetail})`;
+                } else {
+                  statusText += ` (📍 ${h.toPhysicalLocation})`;
+                }
               }
               
               return {
