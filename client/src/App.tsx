@@ -19,6 +19,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/veiculos" component={Vehicles} />
       <Route path="/veiculo/:id" component={VehicleDetails} />
+      <Route path="/vehicles/:id" component={VehicleDetails} />
       <Route path="/relatorios" component={Reports} />
       <Route path="/documentos" component={Documents} />
       <Route path="/configuracoes" component={Settings} />
