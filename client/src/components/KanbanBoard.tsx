@@ -22,9 +22,7 @@ export function KanbanBoard({ vehicles }: KanbanBoardProps) {
   const statusColumns = [
     "Entrada",
     "Em Reparos",
-    "Aguardando Peças",
     "Em Higienização",
-    "Em Documentação",
     "Pronto para Venda",
   ];
 
