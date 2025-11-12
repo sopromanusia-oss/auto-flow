@@ -113,14 +113,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      await storage.addVehicleHistory({
-        vehicleId: vehicle.id,
-        fromLocation: null,
-        toLocation: vehicle.location,
-        userId: "system",
-        notes: "Veículo cadastrado no sistema",
-      });
-
       io.emit("vehicle:created", vehicle);
 
       const updatedVehicle = await storage.getVehicle(vehicle.id);
