@@ -7,6 +7,7 @@ import { VehicleTimeline } from "@/components/VehicleTimeline";
 import { VehicleCosts } from "@/components/VehicleCosts";
 import { AdGenerator } from "@/components/AdGenerator";
 import { EditVehicleDialog } from "@/components/EditVehicleDialog";
+import { AddCostDialog } from "@/components/AddCostDialog";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -279,7 +280,7 @@ export default function VehicleDetails() {
                 value: c.value / 100,
                 date: new Date(c.date).toLocaleDateString('pt-BR')
               }))}
-              onAddCost={() => console.log("Adicionar custo")}
+              addCostTrigger={<AddCostDialog vehicleId={vehicleId} />}
             />
           </TabsContent>
 

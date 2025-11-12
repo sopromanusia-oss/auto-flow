@@ -20,10 +20,10 @@ interface Cost {
 
 interface VehicleCostsProps {
   costs: Cost[];
-  onAddCost?: () => void;
+  addCostTrigger?: React.ReactNode;
 }
 
-export function VehicleCosts({ costs, onAddCost }: VehicleCostsProps) {
+export function VehicleCosts({ costs, addCostTrigger }: VehicleCostsProps) {
   const total = costs.reduce((sum, cost) => sum + cost.value, 0);
 
   const formatCurrency = (value: number) =>
@@ -42,10 +42,7 @@ export function VehicleCosts({ costs, onAddCost }: VehicleCostsProps) {
     <Card className="p-6">
       <div className="mb-6 flex items-center justify-between">
         <h3 className="text-lg font-semibold text-card-foreground">Custos de Preparação</h3>
-        <Button size="sm" onClick={onAddCost} data-testid="button-add-cost">
-          <Plus className="mr-2 h-4 w-4" />
-          Adicionar Custo
-        </Button>
+        {addCostTrigger}
       </div>
 
       <div className="overflow-x-auto">
