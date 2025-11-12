@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,10 @@ export function ChecklistObservationDialog({
   onSave,
 }: ChecklistObservationDialogProps) {
   const [observation, setObservation] = useState(currentObservation);
+
+  useEffect(() => {
+    setObservation(currentObservation);
+  }, [currentObservation, itemName, open]);
 
   const handleSave = () => {
     onSave(observation.trim());
