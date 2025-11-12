@@ -35,12 +35,16 @@ import { useToast } from "@/hooks/use-toast";
 const vehicleFormSchema = z.object({
   brand: z.string().min(1, "Marca é obrigatória"),
   model: z.string().min(1, "Modelo é obrigatório"),
-  year: z.string().min(4, "Ano deve ter 4 dígitos"),
+  year: z.coerce.number().min(1900, "Ano inválido"),
   color: z.string().min(1, "Cor é obrigatória"),
   plate: z.string().min(7, "Placa inválida"),
   location: z.string().min(1, "Localização é obrigatória"),
-  kmOdometer: z.string().optional(),
-  fuelType: z.string().optional(),
+  kmOdometer: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return null;
+    const num = Number(val);
+    return isNaN(num) ? null : num;
+  }, z.number().nullable().optional()),
+  fuelType: z.string().nullable().optional(),
 });
 
 type VehicleFormData = z.infer<typeof vehicleFormSchema>;
@@ -60,12 +64,12 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
     defaultValues: {
       brand: "",
       model: "",
-      year: "",
+      year: new Date().getFullYear(),
       color: "",
       plate: "",
       location: "Entrada",
-      kmOdometer: "",
-      fuelType: "",
+      kmOdometer: null,
+      fuelType: null,
     },
   });
 
@@ -83,12 +87,14 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
       const formData = new FormData();
       formData.append("brand", data.brand);
       formData.append("model", data.model);
-      formData.append("year", data.year);
+      formData.append("year", String(data.year));
       formData.append("color", data.color);
       formData.append("plate", data.plate);
       formData.append("location", data.location);
       
-      if (data.kmOdometer) formData.append("kmOdometer", data.kmOdometer);
+      if (data.kmOdometer != null && data.kmOdometer !== 0) {
+        formData.append("kmOdometer", String(data.kmOdometer));
+      }
       if (data.fuelType) formData.append("fuelType", data.fuelType);
 
       images.forEach((image) => {

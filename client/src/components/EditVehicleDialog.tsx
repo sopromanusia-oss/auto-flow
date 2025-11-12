@@ -32,11 +32,15 @@ import { useToast } from "@/hooks/use-toast";
 const vehicleFormSchema = z.object({
   brand: z.string().min(1, "Marca é obrigatória"),
   model: z.string().min(1, "Modelo é obrigatório"),
-  year: z.number().min(1900),
+  year: z.coerce.number().min(1900),
   color: z.string().min(1, "Cor é obrigatória"),
   plate: z.string().min(7, "Placa inválida"),
   location: z.string().min(1, "Localização é obrigatória"),
-  kmOdometer: z.number().nullable(),
+  kmOdometer: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return null;
+    const num = Number(val);
+    return isNaN(num) ? null : num;
+  }, z.number().nullable()),
   fuelType: z.string().nullable(),
 });
 
