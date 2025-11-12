@@ -32,6 +32,7 @@ Preferred communication style: Simple, everyday language.
 - Storage methods: `getHistoryEntry()` and enhanced `updateVehicleHistory()` with atomic vehicleId validation
 - Updated VehicleTimeline to show edit button on each entry
 - Frontend passes complete location data (toPhysicalLocation, toPhysicalLocationDetail) to timeline
+- Enhanced "Últimas Movimentações" section: merges history + costs, shows last 5 activities with detailed descriptions
 
 ### November 12, 2025 - Analytics & Reporting Features
 

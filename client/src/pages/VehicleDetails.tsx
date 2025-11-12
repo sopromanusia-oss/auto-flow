@@ -260,28 +260,75 @@ export default function VehicleDetails() {
                 <h3 className="mb-4 text-lg font-semibold text-card-foreground">
                   Últimas Movimentações
                 </h3>
-                {history.length > 0 ? (
-                  <div className="space-y-2">
-                    {history.slice(0, 3).map((event: any) => (
-                      <div key={event.id} className="border-l-2 border-primary pl-3 py-1">
-                        <p className="text-sm font-medium text-card-foreground">{event.toLocation}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(event.createdAt).toLocaleDateString('pt-BR')}
-                        </p>
-                      </div>
-                    ))}
-                    {history.length > 3 && (
-                      <button
-                        onClick={() => setActiveTab("historico")}
-                        className="text-sm text-primary hover:underline"
-                      >
-                        Ver histórico completo
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Nenhuma movimentação registrada</p>
-                )}
+                {(() => {
+                  const allActivities = [
+                    ...history.map((h: any) => ({
+                      id: `history-${h.id}`,
+                      type: 'location',
+                      date: new Date(h.createdAt),
+                      description: (() => {
+                        let desc = '';
+                        if (h.fromStatus && h.toStatus && h.fromStatus !== h.toStatus) {
+                          desc = `Status: ${h.fromStatus} → ${h.toStatus}`;
+                        } else if (h.toStatus) {
+                          desc = `Status: ${h.toStatus}`;
+                        }
+                        
+                        if (h.toPhysicalLocation && h.toPhysicalLocation !== '__none__') {
+                          const locDetail = h.toPhysicalLocationDetail 
+                            ? ` - ${h.toPhysicalLocationDetail}` 
+                            : '';
+                          const locText = `📍 ${h.toPhysicalLocation}${locDetail}`;
+                          desc = desc ? `${desc} | ${locText}` : locText;
+                        }
+                        
+                        return desc || 'Movimentação registrada';
+                      })()
+                    })),
+                    ...costs.map((c: any) => ({
+                      id: `cost-${c.id}`,
+                      type: 'cost',
+                      date: new Date(c.date),
+                      description: `💰 Custo adicionado: ${new Intl.NumberFormat('pt-BR', { 
+                        style: 'currency', 
+                        currency: 'BRL' 
+                      }).format(c.value / 100)} - ${c.category}`
+                    }))
+                  ]
+                    .sort((a, b) => b.date.getTime() - a.date.getTime())
+                    .slice(0, 5);
+
+                  return allActivities.length > 0 ? (
+                    <div className="space-y-2">
+                      {allActivities.map((activity) => (
+                        <div key={activity.id} className="border-l-2 border-primary pl-3 py-1">
+                          <p className="text-sm font-medium text-card-foreground">
+                            {activity.description}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {activity.date.toLocaleDateString('pt-BR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </p>
+                        </div>
+                      ))}
+                      {(history.length + costs.length) > 5 && (
+                        <button
+                          onClick={() => setActiveTab("historico")}
+                          className="text-sm text-primary hover:underline"
+                        >
+                          Ver tudo ({history.length + costs.length} atividades)
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Nenhuma movimentação registrada</p>
+                  );
+                })()}
               </Card>
 
               <Card className="p-6">
