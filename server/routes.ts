@@ -375,23 +375,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalVehicles = vehicles.length;
       const readyForSale = vehicles.filter(v => v.status === "Pronto para Venda").length;
       
-      // Calcular custo médio apenas do mês atual
+      // Calcular custo médio por veículo (apenas do mês atual)
       const now = new Date();
       const startOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       
       const allCosts = await Promise.all(
-        vehicles.map(v => storage.getVehicleCosts(v.id))
+        vehicles.map(async (v) => {
+          const costs = await storage.getVehicleCosts(v.id);
+          return { vehicleId: v.id, costs };
+        })
       );
-      const flatCosts = allCosts.flat();
       
-      // Filtrar apenas custos do mês atual
-      const currentMonthCosts = flatCosts.filter(cost => {
-        const costDate = new Date(cost.date);
-        return costDate >= startOfCurrentMonth;
-      });
+      // Calcular custo total de cada veículo no mês atual
+      const vehicleCostsThisMonth = allCosts.map(({ vehicleId, costs }) => {
+        const monthCosts = costs.filter(cost => {
+          const costDate = new Date(cost.date);
+          return costDate >= startOfCurrentMonth;
+        });
+        const totalCost = monthCosts.reduce((sum, cost) => sum + cost.value, 0) / 100;
+        return { vehicleId, totalCost };
+      }).filter(v => v.totalCost > 0); // Apenas veículos com custos
       
-      const totalCostCurrentMonth = currentMonthCosts.reduce((sum, cost) => sum + cost.value, 0) / 100;
-      const avgCostCurrentMonth = totalVehicles > 0 ? totalCostCurrentMonth / totalVehicles : 0;
+      const avgCostCurrentMonth = vehicleCostsThisMonth.length > 0
+        ? vehicleCostsThisMonth.reduce((sum, v) => sum + v.totalCost, 0) / vehicleCostsThisMonth.length
+        : 0;
       
       const times = vehicles.map(v => {
         const diff = now.getTime() - v.locationChangedAt.getTime();
