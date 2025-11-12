@@ -13,45 +13,40 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 
 const checklistItems = {
-  mecanica: [
-    "Motor e transmissão",
-    "Sistema de freios",
-    "Suspensão e direção",
-    "Sistema elétrico",
-    "Fluidos e filtros",
-    "Pneus e rodas"
+  pneus: [
+    "Pneus Dianteiros",
+    "Pneus Traseiros"
   ],
-  estetica: [
-    "Pintura e funilaria",
-    "Interior e estofados",
-    "Vidros e espelhos",
-    "Faróis e lanternas",
-    "Limpeza completa",
-    "Polimento"
+  interior: [
+    "Estado dos Bancos",
+    "Limpeza Interior",
+    "Tapetes",
+    "Cintos de Segurança"
+  ],
+  somEletrica: [
+    "Radio/Som",
+    "Ar Condicionado",
+    "Vidros Elétricos",
+    "Travas Elétricas"
+  ],
+  lataria: [
+    "Estado Geral",
+    "Sem Arranhões",
+    "Faróis/Lanternas"
   ],
   documentacao: [
-    "CRLV atualizado",
-    "Transferência liberada",
-    "Multas quitadas",
-    "IPVA em dia",
-    "Laudo cautelar",
-    "Vistoria"
-  ],
-  preparacao: [
-    "Fotos profissionais",
-    "Anúncio criado",
-    "Preço definido",
-    "Checklist completo",
-    "Documentação OK",
-    "Pronto para exposição"
+    "CRLV em Dia",
+    "Manual",
+    "Chave Reserva"
   ]
 };
 
 const checklistTitles = {
-  mecanica: "Inspeção Mecânica",
-  estetica: "Inspeção Estética",
-  documentacao: "Documentação",
-  preparacao: "Preparação para Venda"
+  pneus: "PNEUS",
+  interior: "INTERIOR / BANCOS",
+  somEletrica: "SOM / ELÉTRICA",
+  lataria: "LATARIA / PINTURA",
+  documentacao: "DOCUMENTAÇÃO"
 };
 
 export default function Checklists() {
@@ -73,7 +68,9 @@ export default function Checklists() {
   const getCompletionPercentage = (vehicle: any) => {
     const checklist = vehicle.checklist || {};
     const totalItems = Object.values(checklistItems).flat().length;
-    const completedItems = Object.values(checklist)
+    const validCategories = Object.keys(checklistItems);
+    const completedItems = validCategories
+      .map(cat => checklist[cat] || [])
       .flat()
       .filter((item): item is string => typeof item === "string").length;
     return Math.round((completedItems / totalItems) * 100);

@@ -30,15 +30,17 @@ export default function VehicleDetails() {
   const [notes, setNotes] = useState("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [checklist, setChecklist] = useState<{
-    mecanica: string[];
-    estetica: string[];
+    pneus: string[];
+    interior: string[];
+    somEletrica: string[];
+    lataria: string[];
     documentacao: string[];
-    preparacao: string[];
   }>({
-    mecanica: [],
-    estetica: [],
-    documentacao: [],
-    preparacao: []
+    pneus: [],
+    interior: [],
+    somEletrica: [],
+    lataria: [],
+    documentacao: []
   });
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -64,10 +66,11 @@ export default function VehicleDetails() {
     }
     if (vehicle?.checklist) {
       setChecklist({
-        mecanica: vehicle.checklist.mecanica || [],
-        estetica: vehicle.checklist.estetica || [],
-        documentacao: vehicle.checklist.documentacao || [],
-        preparacao: vehicle.checklist.preparacao || []
+        pneus: vehicle.checklist.pneus || [],
+        interior: vehicle.checklist.interior || [],
+        somEletrica: vehicle.checklist.somEletrica || [],
+        lataria: vehicle.checklist.lataria || [],
+        documentacao: vehicle.checklist.documentacao || []
       });
     }
   }, [vehicle?.notes, vehicle?.checklist]);
@@ -106,6 +109,7 @@ export default function VehicleDetails() {
   };
 
   const toggleChecklistItem = async (category: keyof typeof checklist, item: string) => {
+    const previousChecklist = { ...checklist };
     const currentItems = checklist[category];
     const newItems = currentItems.includes(item)
       ? currentItems.filter(i => i !== item)
@@ -126,7 +130,7 @@ export default function VehicleDetails() {
       await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
       await queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
     } catch (error) {
-      setChecklist(checklist);
+      setChecklist(previousChecklist);
       toast({
         title: "Erro ao atualizar checklist",
         description: "Ocorreu um erro. Tente novamente.",
@@ -597,22 +601,18 @@ export default function VehicleDetails() {
                 <div className="flex items-center mb-4">
                   <CheckSquare className="h-5 w-5 text-primary mr-2" />
                   <h3 className="text-lg font-semibold text-card-foreground">
-                    Inspeção Mecânica
+                    PNEUS
                   </h3>
                 </div>
                 <div className="space-y-2">
                   {[
-                    "Motor e transmissão",
-                    "Sistema de freios",
-                    "Suspensão e direção",
-                    "Sistema elétrico",
-                    "Fluidos e filtros",
-                    "Pneus e rodas"
+                    "Pneus Dianteiros",
+                    "Pneus Traseiros"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
                       <Checkbox
-                        checked={checklist.mecanica.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('mecanica', item)}
+                        checked={checklist.pneus.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('pneus', item)}
                       />
                       <span className="text-sm">{item}</span>
                     </label>
@@ -624,22 +624,20 @@ export default function VehicleDetails() {
                 <div className="flex items-center mb-4">
                   <CheckSquare className="h-5 w-5 text-primary mr-2" />
                   <h3 className="text-lg font-semibold text-card-foreground">
-                    Inspeção Estética
+                    INTERIOR / BANCOS
                   </h3>
                 </div>
                 <div className="space-y-2">
                   {[
-                    "Pintura e funilaria",
-                    "Interior e estofados",
-                    "Vidros e espelhos",
-                    "Faróis e lanternas",
-                    "Limpeza completa",
-                    "Polimento"
+                    "Estado dos Bancos",
+                    "Limpeza Interior",
+                    "Tapetes",
+                    "Cintos de Segurança"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
                       <Checkbox
-                        checked={checklist.estetica.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('estetica', item)}
+                        checked={checklist.interior.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('interior', item)}
                       />
                       <span className="text-sm">{item}</span>
                     </label>
@@ -651,49 +649,68 @@ export default function VehicleDetails() {
                 <div className="flex items-center mb-4">
                   <CheckSquare className="h-5 w-5 text-primary mr-2" />
                   <h3 className="text-lg font-semibold text-card-foreground">
-                    Documentação
+                    SOM / ELÉTRICA
                   </h3>
                 </div>
                 <div className="space-y-2">
                   {[
-                    "CRLV atualizado",
-                    "Transferência liberada",
-                    "Multas quitadas",
-                    "IPVA em dia",
-                    "Laudo cautelar",
-                    "Vistoria"
+                    "Radio/Som",
+                    "Ar Condicionado",
+                    "Vidros Elétricos",
+                    "Travas Elétricas"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox
+                        checked={checklist.somEletrica.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('somEletrica', item)}
+                      />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    LATARIA / PINTURA
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "Estado Geral",
+                    "Sem Arranhões",
+                    "Faróis/Lanternas"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox
+                        checked={checklist.lataria.includes(item)}
+                        onCheckedChange={() => toggleChecklistItem('lataria', item)}
+                      />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    DOCUMENTAÇÃO
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "CRLV em Dia",
+                    "Manual",
+                    "Chave Reserva"
                   ].map((item, idx) => (
                     <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
                       <Checkbox
                         checked={checklist.documentacao.includes(item)}
                         onCheckedChange={() => toggleChecklistItem('documentacao', item)}
-                      />
-                      <span className="text-sm">{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
-
-              <Card className="p-6">
-                <div className="flex items-center mb-4">
-                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
-                  <h3 className="text-lg font-semibold text-card-foreground">
-                    Preparação para Venda
-                  </h3>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    "Fotos profissionais",
-                    "Anúncio criado",
-                    "Preço definido",
-                    "Checklist completo",
-                    "Documentação OK",
-                    "Pronto para exposição"
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
-                      <Checkbox
-                        checked={checklist.preparacao.includes(item)}
-                        onCheckedChange={() => toggleChecklistItem('preparacao', item)}
                       />
                       <span className="text-sm">{item}</span>
                     </label>

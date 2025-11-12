@@ -122,6 +122,13 @@ export default function Vehicles() {
                     <p className="font-medium text-foreground">
                       {vehicle.status}
                     </p>
+                    {vehicle.physicalLocation && (
+                      <p className="flex items-center gap-1 text-xs">
+                        <span>📍</span>
+                        {vehicle.physicalLocation}
+                        {vehicle.physicalLocationDetail && ` - ${vehicle.physicalLocationDetail}`}
+                      </p>
+                    )}
                     {vehicle.salePrice && (
                       <p className="text-base font-bold text-primary mt-2">
                         {new Intl.NumberFormat('pt-BR', {
