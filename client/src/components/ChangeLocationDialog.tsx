@@ -68,7 +68,6 @@ export function ChangeLocationDialog({
 
   const statusOptions = [
     "Entrada",
-    "Em Diagnóstico",
     "Em Reparos",
     "Aguardando Peças",
     "Em Higienização",
@@ -169,7 +168,7 @@ export function ChangeLocationDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="status">Status do Pipeline</Label>
+            <Label htmlFor="status">Status do Veículo</Label>
             <Select
               value={formData.status}
               onValueChange={(value) => setFormData({ ...formData, status: value })}

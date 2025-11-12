@@ -8,7 +8,6 @@ export const userRoleEnum = pgEnum("user_role", ["DONO", "EQUIPE"]);
 
 export const vehicleStatusEnum = pgEnum("vehicle_status", [
   "Entrada",
-  "Em Diagnóstico",
   "Em Reparos",
   "Aguardando Peças",
   "Em Higienização",

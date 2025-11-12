@@ -35,7 +35,6 @@ export function VehicleDetailsHeader({
 }: VehicleDetailsHeaderProps) {
   const statusColors: Record<string, string> = {
     "Entrada": "bg-blue-600",
-    "Em Diagnóstico": "bg-sky-600",
     "Em Reparos": "bg-amber-600",
     "Aguardando Peças": "bg-orange-600",
     "Em Higienização": "bg-cyan-600",
