@@ -16,7 +16,7 @@ import {
   vehicleCosts,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -132,12 +132,8 @@ export class DatabaseStorage implements IStorage {
   async updateVehicleHistory(id: string, vehicleId: string, updates: Partial<InsertVehicleHistory>): Promise<VehicleHistory | null> {
     const result = await db.update(vehicleHistory)
       .set(updates)
-      .where(eq(vehicleHistory.id, id))
+      .where(and(eq(vehicleHistory.id, id), eq(vehicleHistory.vehicleId, vehicleId)))
       .returning();
-    
-    if (result[0] && result[0].vehicleId !== vehicleId) {
-      return null;
-    }
     
     return result[0] || null;
   }

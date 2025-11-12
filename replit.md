@@ -12,14 +12,34 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### November 12, 2025 - Analytics & Reporting Features
+### November 12, 2025 - History Editing & Complete Location Tracking
 
 **New Features Implemented:**
-1. **Vehicle History Enhanced** - Histórico de movimentações now displays complete information:
+1. **Editable Vehicle History** - Users can now edit history entries to correct mistakes:
+   - Click edit button (✏️) on any history entry
+   - Update status, physical location, and location details
+   - Edit notes/observations
+   - Secure endpoint prevents cross-vehicle tampering
+2. **Complete Location Detail Tracking** - Histórico de movimentações now displays full information:
    - Status transitions with before/after states
-   - Physical location changes with full details (e.g., "Outra Loja - giaco")
+   - Physical location changes with complete details (e.g., "📍 Outra Loja - giaco")
    - Tracks both base location and custom location details
    - Created "system" user for automated history entries
+
+**Technical Implementation:**
+- New component: `EditHistoryDialog.tsx` for editing history entries
+- New API endpoint: `PUT /api/vehicles/:vehicleId/history/:historyId` with security validation
+- Storage methods: `getHistoryEntry()` and enhanced `updateVehicleHistory()` with atomic vehicleId validation
+- Updated VehicleTimeline to show edit button on each entry
+- Frontend passes complete location data (toPhysicalLocation, toPhysicalLocationDetail) to timeline
+
+### November 12, 2025 - Analytics & Reporting Features
+
+**Features Implemented:**
+1. **Vehicle History Enhanced** - Histórico de movimentações displays complete information:
+   - Status transitions with before/after states
+   - Physical location changes with full details
+   - Tracks both base location and custom location details
 2. **Sale Price Display** - Vehicle cards on Kanban now show sale price when configured (formatted in BRL)
 3. **Interactive Cost Analytics** - "Custo Médio" metric is now clickable, opening detailed breakdown modal with:
    - Cost analysis by category (with visual progress bars)
