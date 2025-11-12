@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { DashboardMetrics } from "@/components/DashboardMetrics";
+import { DashboardAlerts } from "@/components/DashboardAlerts";
+import { FinancialSummary } from "@/components/FinancialSummary";
+import { RecentActivity } from "@/components/RecentActivity";
 import { KanbanBoard } from "@/components/KanbanBoard";
 import { AddVehicleDialog } from "@/components/AddVehicleDialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,10 +24,21 @@ export default function Dashboard() {
         <AddVehicleDialog onAdd={(data) => console.log("Novo veículo:", data)} />
       </div>
 
-      <div className="mb-8">
+      <div className="space-y-6 mb-8">
+        {/* Métricas principais - mantido */}
         <DashboardMetrics />
+        
+        {/* NOVO: Resumo Financeiro */}
+        <FinancialSummary />
+        
+        {/* NOVO: Alertas e Avisos */}
+        <DashboardAlerts />
+        
+        {/* NOVO: Atividade Recente */}
+        <RecentActivity />
       </div>
 
+      {/* Kanban Board - mantido */}
       {isLoading ? (
         <div className="space-y-4">
           <Skeleton className="h-32 w-full" />
