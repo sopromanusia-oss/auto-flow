@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, pgEnum, json } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -52,6 +52,12 @@ export const vehicles = pgTable("vehicles", {
   mainImageUrl: text("main_image_url"),
   features: text("features").array(),
   notes: text("notes"),
+  checklist: json("checklist").$type<{
+    mecanica?: string[];
+    estetica?: string[];
+    documentacao?: string[];
+    preparacao?: string[];
+  }>().default({}),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   locationChangedAt: timestamp("location_changed_at").defaultNow().notNull(),
