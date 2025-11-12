@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { CheckCircle2, Circle } from "lucide-react";
+import { EditHistoryDialog } from "@/components/EditHistoryDialog";
 
 interface TimelineEvent {
   id: string;
@@ -7,13 +8,17 @@ interface TimelineEvent {
   date: string;
   user: string;
   notes?: string;
+  toStatus?: string;
+  toPhysicalLocation?: string | null;
+  toPhysicalLocationDetail?: string | null;
 }
 
 interface VehicleTimelineProps {
   events: TimelineEvent[];
+  vehicleId?: string;
 }
 
-export function VehicleTimeline({ events }: VehicleTimelineProps) {
+export function VehicleTimeline({ events, vehicleId }: VehicleTimelineProps) {
   return (
     <Card className="p-6">
       <h3 className="mb-6 text-lg font-semibold text-card-foreground">Histórico de Movimentação</h3>
@@ -31,13 +36,29 @@ export function VehicleTimeline({ events }: VehicleTimelineProps) {
               )}
             </div>
             <div className="flex-1 pb-6">
-              <p className="font-medium text-card-foreground">{event.status}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {event.date} • {event.user}
-              </p>
-              {event.notes && (
-                <p className="mt-2 text-sm text-card-foreground">{event.notes}</p>
-              )}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                  <p className="font-medium text-card-foreground">{event.status}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {event.date} • {event.user}
+                  </p>
+                  {event.notes && (
+                    <p className="mt-2 text-sm text-card-foreground">{event.notes}</p>
+                  )}
+                </div>
+                {vehicleId && event.toStatus && (
+                  <EditHistoryDialog
+                    vehicleId={vehicleId}
+                    historyEntry={{
+                      id: event.id,
+                      toStatus: event.toStatus,
+                      toPhysicalLocation: event.toPhysicalLocation,
+                      toPhysicalLocationDetail: event.toPhysicalLocationDetail,
+                      notes: event.notes,
+                    }}
+                  />
+                )}
+              </div>
             </div>
           </div>
         ))}

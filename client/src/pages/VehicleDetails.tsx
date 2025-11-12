@@ -302,29 +302,35 @@ export default function VehicleDetails() {
           </TabsContent>
 
           <TabsContent value="historico">
-            <VehicleTimeline events={history.map((h: any) => {
-              let statusText = h.toStatus || h.toLocation || "Status atualizado";
-              
-              if (h.fromStatus && h.toStatus) {
-                statusText = `${h.fromStatus} → ${h.toStatus}`;
-              }
-              
-              if (h.toPhysicalLocation && h.toPhysicalLocation !== "__none__") {
-                if (h.toPhysicalLocationDetail) {
-                  statusText += ` (📍 ${h.toPhysicalLocation} - ${h.toPhysicalLocationDetail})`;
-                } else {
-                  statusText += ` (📍 ${h.toPhysicalLocation})`;
+            <VehicleTimeline 
+              vehicleId={vehicleId}
+              events={history.map((h: any) => {
+                let statusText = h.toStatus || h.toLocation || "Status atualizado";
+                
+                if (h.fromStatus && h.toStatus) {
+                  statusText = `${h.fromStatus} → ${h.toStatus}`;
                 }
-              }
-              
-              return {
-                id: h.id,
-                status: statusText,
-                date: new Date(h.createdAt).toLocaleString('pt-BR'),
-                user: h.userId,
-                notes: h.notes
-              };
-            })} />
+                
+                if (h.toPhysicalLocation && h.toPhysicalLocation !== "__none__") {
+                  if (h.toPhysicalLocationDetail) {
+                    statusText += ` (📍 ${h.toPhysicalLocation} - ${h.toPhysicalLocationDetail})`;
+                  } else {
+                    statusText += ` (📍 ${h.toPhysicalLocation})`;
+                  }
+                }
+                
+                return {
+                  id: h.id,
+                  status: statusText,
+                  date: new Date(h.createdAt).toLocaleString('pt-BR'),
+                  user: h.userId,
+                  notes: h.notes,
+                  toStatus: h.toStatus,
+                  toPhysicalLocation: h.toPhysicalLocation,
+                  toPhysicalLocationDetail: h.toPhysicalLocationDetail
+                };
+              })} 
+            />
           </TabsContent>
 
           <TabsContent value="custos">

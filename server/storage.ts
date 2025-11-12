@@ -122,6 +122,26 @@ export class DatabaseStorage implements IStorage {
     return result[0];
   }
 
+  async getHistoryEntry(id: string): Promise<VehicleHistory | null> {
+    const result = await db.select().from(vehicleHistory)
+      .where(eq(vehicleHistory.id, id))
+      .limit(1);
+    return result[0] || null;
+  }
+
+  async updateVehicleHistory(id: string, vehicleId: string, updates: Partial<InsertVehicleHistory>): Promise<VehicleHistory | null> {
+    const result = await db.update(vehicleHistory)
+      .set(updates)
+      .where(eq(vehicleHistory.id, id))
+      .returning();
+    
+    if (result[0] && result[0].vehicleId !== vehicleId) {
+      return null;
+    }
+    
+    return result[0] || null;
+  }
+
   async getAllCosts(): Promise<VehicleCost[]> {
     return await db.select().from(vehicleCosts)
       .orderBy(desc(vehicleCosts.date));

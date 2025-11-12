@@ -219,6 +219,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // PUT /api/vehicles/:vehicleId/history/:historyId - Atualizar entrada do histórico
+  app.put("/api/vehicles/:vehicleId/history/:historyId", async (req, res) => {
+    try {
+      const historyEntry = await storage.getHistoryEntry(req.params.historyId);
+      
+      if (!historyEntry) {
+        return res.status(404).json({ error: "Entrada de histórico não encontrada" });
+      }
+      
+      if (historyEntry.vehicleId !== req.params.vehicleId) {
+        return res.status(404).json({ error: "Entrada de histórico não encontrada" });
+      }
+
+      const updates: any = {};
+      
+      if (req.body.toStatus !== undefined) updates.toStatus = req.body.toStatus;
+      if (req.body.toPhysicalLocation !== undefined) updates.toPhysicalLocation = req.body.toPhysicalLocation;
+      if (req.body.toPhysicalLocationDetail !== undefined) updates.toPhysicalLocationDetail = req.body.toPhysicalLocationDetail;
+      if (req.body.notes !== undefined) updates.notes = req.body.notes;
+
+      const updatedHistory = await storage.updateVehicleHistory(req.params.historyId, req.params.vehicleId, updates);
+      
+      if (!updatedHistory) {
+        return res.status(404).json({ error: "Erro ao atualizar histórico" });
+      }
+
+      io.emit("history:updated", { vehicleId: req.params.vehicleId, history: updatedHistory });
+
+      res.json(updatedHistory);
+    } catch (error) {
+      console.error("Erro ao atualizar histórico:", error);
+      res.status(500).json({ error: "Erro ao atualizar histórico" });
+    }
+  });
+
   // GET /api/costs/all - Buscar todos os custos (para análise geral)
   app.get("/api/costs/all", async (req, res) => {
     try {
