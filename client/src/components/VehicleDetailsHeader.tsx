@@ -9,7 +9,10 @@ interface VehicleDetailsHeaderProps {
   year: number;
   plate: string;
   color: string;
-  location: string;
+  location?: string; // deprecated - for fallback only
+  status?: string;
+  physicalLocation?: string | null;
+  physicalLocationDetail?: string | null;
   onBack?: () => void;
   onEdit?: () => void;
   onChangeLocation?: () => void;
@@ -23,17 +26,28 @@ export function VehicleDetailsHeader({
   plate,
   color,
   location,
+  status,
+  physicalLocation,
+  physicalLocationDetail,
   onBack,
   onEdit,
   onChangeLocation,
 }: VehicleDetailsHeaderProps) {
-  const locationColors: Record<string, string> = {
+  const statusColors: Record<string, string> = {
     "Entrada": "bg-blue-600",
-    "Higienização/Funilaria": "bg-cyan-600",
-    "Mecânica": "bg-amber-600",
-    "Documentação": "bg-purple-600",
+    "Em Diagnóstico": "bg-sky-600",
+    "Em Reparos": "bg-amber-600",
+    "Aguardando Peças": "bg-orange-600",
+    "Em Higienização": "bg-cyan-600",
+    "Em Documentação": "bg-purple-600",
     "Pronto para Venda": "bg-green-600",
+    "Vendido": "bg-gray-600",
+    "Arquivado": "bg-slate-600",
   };
+
+  // Use status if available, fallback to location
+  const displayStatus = status || location || "Entrada";
+  const statusColor = statusColors[displayStatus] || "bg-gray-600";
 
   return (
     <div className="border-b border-border bg-card">
@@ -86,12 +100,12 @@ export function VehicleDetailsHeader({
               <h1 className="text-2xl font-bold text-card-foreground">
                 {brand} {model}
               </h1>
-              <Badge className={`${locationColors[location] || "bg-gray-600"} text-white border-0`}>
-                {location}
+              <Badge className={`${statusColor} text-white border-0`}>
+                {displayStatus}
               </Badge>
             </div>
             
-            <div className="flex items-center gap-6 text-sm">
+            <div className="flex items-center gap-6 text-sm mb-1">
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">Ano:</span>
                 <span className="font-semibold text-card-foreground">{year}</span>
@@ -105,6 +119,18 @@ export function VehicleDetailsHeader({
                 <span className="font-semibold text-card-foreground">{color}</span>
               </div>
             </div>
+
+            {physicalLocation && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5" />
+                <span>
+                  {physicalLocationDetail 
+                    ? `${physicalLocation} - ${physicalLocationDetail}`
+                    : physicalLocation
+                  }
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

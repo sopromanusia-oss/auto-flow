@@ -122,6 +122,9 @@ export default function VehicleDetails() {
         plate={vehicle.plate}
         color={vehicle.color}
         location={vehicle.location}
+        status={vehicle.status}
+        physicalLocation={vehicle.physicalLocation}
+        physicalLocationDetail={vehicle.physicalLocationDetail}
         onBack={() => window.history.back()}
         onEdit={() => setIsEditDialogOpen(true)}
         onChangeLocation={() => setIsChangeLocationOpen(true)}
@@ -143,7 +146,9 @@ export default function VehicleDetails() {
 
       <ChangeLocationDialog
         vehicleId={vehicleId}
-        currentLocation={vehicle?.location || ""}
+        currentStatus={vehicle?.status || vehicle?.location || "Entrada"}
+        currentPhysicalLocation={vehicle?.physicalLocation}
+        currentPhysicalLocationDetail={vehicle?.physicalLocationDetail}
         open={isChangeLocationOpen}
         onOpenChange={setIsChangeLocationOpen}
       />

@@ -24,7 +24,9 @@ import { MapPin } from "lucide-react";
 
 interface ChangeLocationDialogProps {
   vehicleId: string;
-  currentLocation: string;
+  currentStatus: string;
+  currentPhysicalLocation?: string | null;
+  currentPhysicalLocationDetail?: string | null;
   trigger?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -32,7 +34,9 @@ interface ChangeLocationDialogProps {
 
 export function ChangeLocationDialog({ 
   vehicleId, 
-  currentLocation,
+  currentStatus,
+  currentPhysicalLocation,
+  currentPhysicalLocationDetail,
   trigger,
   open: controlledOpen,
   onOpenChange 
@@ -45,77 +49,84 @@ export function ChangeLocationDialog({
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState({
-    location: currentLocation,
-    locationDetail: "",
+    status: currentStatus,
+    physicalLocation: currentPhysicalLocation || "",
+    physicalLocationDetail: currentPhysicalLocationDetail || "",
     notes: "",
   });
 
   useEffect(() => {
-    if (open && currentLocation) {
-      const parts = currentLocation.split(" - ");
-      const baseLocation = parts[0];
-      const detail = parts.length > 1 ? parts.slice(1).join(" - ") : "";
-      
-      const locationExists = locations.some(loc => loc.value === baseLocation);
-      
+    if (open) {
       setFormData({
-        location: locationExists ? baseLocation : currentLocation,
-        locationDetail: locationExists && detail ? detail : "",
+        status: currentStatus,
+        physicalLocation: currentPhysicalLocation || "",
+        physicalLocationDetail: currentPhysicalLocationDetail || "",
         notes: "",
       });
     }
-  }, [open, currentLocation]);
+  }, [open, currentStatus, currentPhysicalLocation, currentPhysicalLocationDetail]);
 
-  const locations = [
-    { value: "Entrada", needsDetail: false },
-    { value: "Higienização/Funilaria", needsDetail: false },
-    { value: "Mecânica", needsDetail: false },
-    { value: "Oficina", needsDetail: true, placeholder: "Ex: Paulo, Pensin, Adailton..." },
-    { value: "Documentação", needsDetail: false },
-    { value: "Pátio da Loja", needsDetail: false },
-    { value: "Casa", needsDetail: false },
-    { value: "Outra Loja", needsDetail: true, placeholder: "Ex: Loja do João..." },
-    { value: "Pronto para Venda", needsDetail: false },
-    { value: "Vendido", needsDetail: false },
+  const statusOptions = [
+    "Entrada",
+    "Em Diagnóstico",
+    "Em Reparos",
+    "Aguardando Peças",
+    "Em Higienização",
+    "Em Documentação",
+    "Pronto para Venda",
+    "Vendido",
+    "Arquivado",
   ];
 
-  const selectedLocation = locations.find(loc => loc.value === formData.location);
+  const physicalLocationOptions = [
+    { value: "", label: "Não especificado" },
+    { value: "Pátio da Loja", label: "Pátio da Loja" },
+    { value: "Casa", label: "Casa" },
+    { value: "Oficina", label: "Oficina" },
+    { value: "Higienização", label: "Higienização" },
+    { value: "Outra Loja", label: "Outra Loja" },
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      const finalLocation = selectedLocation?.needsDetail && formData.locationDetail.trim()
-        ? `${formData.location} - ${formData.locationDetail.trim()}`
-        : formData.location;
+      const payload: any = {
+        status: formData.status,
+        moveNotes: formData.notes || null,
+      };
 
-      if (selectedLocation?.needsDetail && !formData.locationDetail.trim()) {
-        toast({
-          title: "Detalhe obrigatório",
-          description: `Por favor, especifique ${formData.location === "Oficina" ? "qual oficina" : "qual loja"}.`,
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
+      // Only include physical location if it's set
+      if (formData.physicalLocation) {
+        payload.physicalLocation = formData.physicalLocation;
+        payload.physicalLocationDetail = formData.physicalLocationDetail.trim() || null;
+      } else {
+        payload.physicalLocation = null;
+        payload.physicalLocationDetail = null;
       }
 
       const response = await fetch(`/api/vehicles/${vehicleId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          location: finalLocation,
-          moveNotes: formData.notes || null,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
-        throw new Error("Erro ao atualizar localização");
+        throw new Error("Erro ao atualizar veículo");
+      }
+
+      // Build description for toast
+      let description = `Status: ${formData.status}`;
+      if (formData.physicalLocation) {
+        description += formData.physicalLocationDetail
+          ? ` | Local: ${formData.physicalLocation} - ${formData.physicalLocationDetail}`
+          : ` | Local: ${formData.physicalLocation}`;
       }
 
       toast({
-        title: "Localização atualizada!",
-        description: `O veículo foi movido para: ${finalLocation}`,
+        title: "Veículo atualizado!",
+        description,
       });
 
       queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
@@ -123,17 +134,11 @@ export function ChangeLocationDialog({
       queryClient.invalidateQueries({ queryKey: ["/api/vehicles"] });
       queryClient.invalidateQueries({ queryKey: ["/api/metrics"] });
 
-      setFormData({
-        location: currentLocation,
-        locationDetail: "",
-        notes: "",
-      });
-
       setOpen(false);
     } catch (error) {
-      console.error("Erro ao atualizar localização:", error);
+      console.error("Erro ao atualizar veículo:", error);
       toast({
-        title: "Erro ao atualizar localização",
+        title: "Erro ao atualizar veículo",
         description: "Ocorreu um erro. Tente novamente.",
         variant: "destructive",
       });
@@ -156,43 +161,69 @@ export function ChangeLocationDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Mudar Localização do Veículo</DialogTitle>
+          <DialogTitle>Atualizar Status e Localização</DialogTitle>
           <DialogDescription>
-            Movimente o veículo para outra localização e registre o histórico
+            Altere o status do veículo no pipeline e sua localização física
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="location">Nova Localização</Label>
+            <Label htmlFor="status">Status do Pipeline</Label>
             <Select
-              value={formData.location}
-              onValueChange={(value) => setFormData({ ...formData, location: value, locationDetail: "" })}
+              value={formData.status}
+              onValueChange={(value) => setFormData({ ...formData, status: value })}
             >
-              <SelectTrigger id="location">
+              <SelectTrigger id="status">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {locations.map((loc) => (
-                  <SelectItem key={loc.value} value={loc.value}>
-                    {loc.value}
+                {statusOptions.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {selectedLocation?.needsDetail && (
+          <div className="space-y-2">
+            <Label htmlFor="physicalLocation">Localização Física (opcional)</Label>
+            <Select
+              value={formData.physicalLocation}
+              onValueChange={(value) => setFormData({ ...formData, physicalLocation: value, physicalLocationDetail: "" })}
+            >
+              <SelectTrigger id="physicalLocation">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {physicalLocationOptions.map((loc) => (
+                  <SelectItem key={loc.value} value={loc.value}>
+                    {loc.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {formData.physicalLocation && (
             <div className="space-y-2">
-              <Label htmlFor="locationDetail">
-                {formData.location === "Oficina" ? "Qual Oficina?" : "Qual Loja?"}
+              <Label htmlFor="physicalLocationDetail">
+                Detalhe da Localização (opcional)
               </Label>
               <Input
-                id="locationDetail"
-                placeholder={selectedLocation.placeholder}
-                value={formData.locationDetail}
-                onChange={(e) => setFormData({ ...formData, locationDetail: e.target.value })}
-                required
+                id="physicalLocationDetail"
+                placeholder={
+                  formData.physicalLocation === "Oficina" 
+                    ? "Ex: Paulo, Pensin, Adailton..." 
+                    : formData.physicalLocation === "Higienização"
+                    ? "Ex: Lavagem do João, Estética Car..."
+                    : formData.physicalLocation === "Outra Loja"
+                    ? "Ex: Loja do João..."
+                    : "Ex: Especifique o local..."
+                }
+                value={formData.physicalLocationDetail}
+                onChange={(e) => setFormData({ ...formData, physicalLocationDetail: e.target.value })}
               />
             </div>
           )}
@@ -218,7 +249,7 @@ export function ChangeLocationDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Movendo..." : "Mover Veículo"}
+              {isSubmitting ? "Salvando..." : "Salvar Alterações"}
             </Button>
           </div>
         </form>
