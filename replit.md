@@ -10,6 +10,43 @@ The application is fully localized in Brazilian Portuguese (pt-BR) and follows a
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### November 12, 2025 - Status and Physical Location Separation
+
+**Architectural Change:** Separated vehicle status (pipeline stage) from physical location to support the business requirement where a vehicle can be "Pronto para Venda" (ready for sale) while physically located at "Outra Loja" (another dealership).
+
+**Database Schema Updates:**
+- Added `status` field (enum): Tracks the vehicle's position in the operational pipeline with 9 states:
+  - Entrada (intake)
+  - Em Diagnóstico (in diagnostic)
+  - Em Reparos (in repairs)
+  - Aguardando Peças (awaiting parts)
+  - Em Higienização (in cleaning)
+  - Em Documentação (in documentation)
+  - Pronto para Venda (ready for sale)
+  - Vendido (sold)
+  - Arquivado (archived)
+- Added `physicalLocation` field (optional): Tracks where the vehicle physically is (e.g., "Pátio da Loja", "Casa", "Oficina", "Higienização", "Outra Loja")
+- Added `physicalLocationDetail` field (optional): Allows specifying details for any physical location (e.g., "Oficina - Paulo", "Outra Loja - Loja do João")
+- Deprecated `location` field: Now used only for backward compatibility, returns `status` value
+
+**Migration:**
+- All 6 existing vehicles migrated from legacy `location` field to new `status` + `physicalLocation` structure
+- Migration script: `server/migrate-location-to-status.ts`
+
+**Frontend Changes:**
+- ChangeLocationDialog: Refactored to use two separate selects for Status (required) and Physical Location (optional with detail)
+- VehicleDetailsHeader: Badge shows pipeline status, secondary line shows physical location if set
+- KanbanBoard: 7 columns organized by pipeline status (excluding Vendido and Arquivado from main view)
+- Dashboard: Status-based filtering
+
+**Backend Changes:**
+- GET /api/vehicles: Returns `status`, `physicalLocation`, `physicalLocationDetail` separately (+ deprecated `location` = `status`)
+- PATCH /api/vehicles: Updates status and/or physical location independently
+- Vehicle history: Tracks status and physical location changes separately
+- `locationChangedAt` timestamp: Updates only when status changes (not when physical location changes)
+
 ## System Architecture
 
 ### Frontend Architecture
