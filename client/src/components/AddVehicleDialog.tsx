@@ -92,7 +92,7 @@ export function AddVehicleDialog({ onAdd }: AddVehicleDialogProps) {
       formData.append("plate", data.plate);
       formData.append("location", data.location);
       
-      if (data.kmOdometer != null && data.kmOdometer !== 0) {
+      if (data.kmOdometer != null) {
         formData.append("kmOdometer", String(data.kmOdometer));
       }
       if (data.fuelType) formData.append("fuelType", data.fuelType);

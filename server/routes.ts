@@ -88,7 +88,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         color: req.body.color,
         plate: req.body.plate,
         location: req.body.location || "Entrada",
-        kmOdometer: req.body.kmOdometer ? parseInt(req.body.kmOdometer) : null,
+        kmOdometer: req.body.kmOdometer != null && req.body.kmOdometer !== "" ? parseInt(req.body.kmOdometer) : null,
         fuelType: req.body.fuelType || null,
         features: req.body.features ? JSON.parse(req.body.features) : null,
         notes: req.body.notes || null,
@@ -232,6 +232,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // POST /api/vehicles/:id/images - Adicionar imagens ao veículo
+  app.post("/api/vehicles/:id/images", upload.array("images", 8), async (req, res) => {
+    try {
+      const vehicle = await storage.getVehicle(req.params.id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+
+      const files = req.files as Express.Multer.File[];
+      if (!files || files.length === 0) {
+        return res.status(400).json({ error: "Nenhuma imagem enviada" });
+      }
+
+      const existingImages = await storage.getVehicleImages(req.params.id);
+      const startOrder = existingImages.length;
+
+      const addedImages = [];
+      for (let i = 0; i < files.length; i++) {
+        const imageUrl = `data:${files[i].mimetype};base64,${files[i].buffer.toString("base64")}`;
+        const image = await storage.addVehicleImage({
+          vehicleId: req.params.id,
+          imageUrl,
+          order: startOrder + i,
+        });
+        addedImages.push(image);
+
+        if (existingImages.length === 0 && i === 0) {
+          await storage.updateVehicle(req.params.id, { mainImageUrl: imageUrl });
+        }
+      }
+
+      io.emit("vehicle:images:updated", req.params.id);
+
+      res.json({ images: addedImages });
+    } catch (error) {
+      console.error("Erro ao adicionar imagens:", error);
+      res.status(500).json({ error: "Erro ao adicionar imagens" });
+    }
+  });
+
+  // DELETE /api/vehicles/:id/images/:imageId - Remover imagem do veículo
+  app.delete("/api/vehicles/:id/images/:imageId", async (req, res) => {
+    try {
+      const vehicle = await storage.getVehicle(req.params.id);
+      if (!vehicle) {
+        return res.status(404).json({ error: "Veículo não encontrado" });
+      }
+
+      const success = await storage.deleteVehicleImage(req.params.imageId);
+      if (!success) {
+        return res.status(404).json({ error: "Imagem não encontrada" });
+      }
+
+      let remainingImages = await storage.getVehicleImages(req.params.id);
+      
+      for (let i = 0; i < remainingImages.length; i++) {
+        if (remainingImages[i].order !== i) {
+          await storage.updateVehicleImage(remainingImages[i].id, { order: i });
+        }
+      }
+      
+      remainingImages = await storage.getVehicleImages(req.params.id);
+      
+      const updatedVehicle = await storage.getVehicle(req.params.id);
+      if (remainingImages.length > 0) {
+        const stillHasCover = remainingImages.find(img => img.imageUrl === updatedVehicle?.mainImageUrl);
+        if (!stillHasCover) {
+          await storage.updateVehicle(req.params.id, { mainImageUrl: remainingImages[0].imageUrl });
+        }
+      } else {
+        await storage.updateVehicle(req.params.id, { mainImageUrl: null });
+      }
+
+      io.emit("vehicle:images:updated", req.params.id);
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Erro ao remover imagem:", error);
+      res.status(500).json({ error: "Erro ao remover imagem" });
+    }
+  });
+
   // GET /api/metrics - Métricas do dashboard
   app.get("/api/metrics", async (req, res) => {
     try {
@@ -318,9 +400,24 @@ Gere apenas o texto do anúncio.`;
       const adText = completion.choices[0]?.message?.content || "";
 
       res.json({ adText });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Erro ao gerar anúncio:", error);
-      res.status(500).json({ error: "Erro ao gerar anúncio com IA" });
+      
+      if (error.status === 429 || error.code === 'insufficient_quota') {
+        return res.status(429).json({ 
+          error: "A chave da API OpenAI está sem créditos. Por favor, adicione créditos na sua conta OpenAI para usar esta funcionalidade." 
+        });
+      }
+      
+      if (error.status === 401 || error.code === 'invalid_api_key') {
+        return res.status(401).json({ 
+          error: "Chave da API OpenAI inválida. Verifique a configuração." 
+        });
+      }
+      
+      res.status(500).json({ 
+        error: "Erro ao gerar anúncio com IA. Tente novamente mais tarde." 
+      });
     }
   });
 

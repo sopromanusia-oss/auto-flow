@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VehicleDetailsHeader } from "@/components/VehicleDetailsHeader";
 import { VehicleTimeline } from "@/components/VehicleTimeline";
@@ -9,17 +9,74 @@ import { AdGenerator } from "@/components/AdGenerator";
 import { EditVehicleDialog } from "@/components/EditVehicleDialog";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { Save, Upload, Trash2, FileText, CheckSquare } from "lucide-react";
 
 export default function VehicleDetails() {
   const params = useParams();
   const vehicleId = params.id || "";
   const [activeTab, setActiveTab] = useState("visao-geral");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [notes, setNotes] = useState("");
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: vehicle, isLoading } = useQuery<any>({
     queryKey: [`/api/vehicles/${vehicleId}`],
     enabled: !!vehicleId,
   });
+
+  const { data: history = [] } = useQuery<any[]>({
+    queryKey: [`/api/vehicles/${vehicleId}/history`],
+    enabled: !!vehicleId,
+  });
+
+  const { data: costs = [] } = useQuery<any[]>({
+    queryKey: [`/api/vehicles/${vehicleId}/costs`],
+    enabled: !!vehicleId,
+  });
+
+  useEffect(() => {
+    if (vehicle?.notes !== undefined) {
+      setNotes(vehicle.notes || "");
+    }
+  }, [vehicle?.notes]);
+
+  const saveNotes = async () => {
+    setIsSavingNotes(true);
+    try {
+      const response = await fetch(`/api/vehicles/${vehicleId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes }),
+      });
+
+      if (!response.ok) throw new Error("Erro ao salvar anotações");
+
+      toast({
+        title: "Anotações salvas!",
+        description: "As anotações foram atualizadas com sucesso.",
+      });
+
+      await queryClient.invalidateQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
+      const refreshed = await queryClient.refetchQueries({ queryKey: [`/api/vehicles/${vehicleId}`] });
+      if (refreshed && refreshed[0]?.data) {
+        setNotes(refreshed[0].data.notes || "");
+      }
+    } catch (error) {
+      toast({
+        title: "Erro ao salvar anotações",
+        description: "Ocorreu um erro. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingNotes(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -41,59 +98,6 @@ export default function VehicleDetails() {
     );
   }
 
-  const mockTimeline = [
-    {
-      id: "1",
-      status: "Mecânica",
-      date: "11/01/2025 14:30",
-      user: "João Silva",
-      notes: "Veículo movido para manutenção preventiva",
-    },
-    {
-      id: "2",
-      status: "Lavagem",
-      date: "09/01/2025 10:15",
-      user: "Maria Santos",
-    },
-    {
-      id: "3",
-      status: "Entrada",
-      date: "08/01/2025 09:00",
-      user: "Carlos Oliveira",
-      notes: "Veículo recebido com documentação completa",
-    },
-  ];
-
-  const mockCosts = [
-    {
-      id: "1",
-      category: "Mecânica",
-      description: "Troca de óleo e filtros",
-      value: 450.0,
-      date: "10/01/2025",
-    },
-    {
-      id: "2",
-      category: "Estética",
-      description: "Polimento e cristalização",
-      value: 800.0,
-      date: "09/01/2025",
-    },
-    {
-      id: "3",
-      category: "Mecânica",
-      description: "Substituição de pastilhas de freio",
-      value: 620.0,
-      date: "09/01/2025",
-    },
-    {
-      id: "4",
-      category: "Documentação",
-      description: "Transferência de propriedade",
-      value: 350.0,
-      date: "08/01/2025",
-    },
-  ];
 
   return (
     <div className="flex h-full flex-col">
@@ -146,72 +150,134 @@ export default function VehicleDetails() {
           </TabsList>
 
           <TabsContent value="visao-geral">
-            <Card className="p-6">
-              <h3 className="mb-4 text-lg font-semibold text-card-foreground">
-                Informações do Veículo
-              </h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Marca</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.brand}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Modelo</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.model}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Ano</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.year}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Cor</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.color}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Placa</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.plate}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Localização Atual
-                  </p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.location}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Combustível</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.fuelType || "Não informado"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Quilometragem</p>
-                  <p className="mt-1 text-base font-semibold text-card-foreground">
-                    {vehicle.kmOdometer ? `${vehicle.kmOdometer} km` : "Não informada"}
-                  </p>
-                </div>
-              </div>
-            </Card>
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="p-6">
+                <h3 className="mb-4 text-lg font-semibold text-card-foreground">
+                  Resumo de Custos
+                </h3>
+                {costs.length > 0 ? (
+                  <div className="space-y-3">
+                    <div className="flex justify-between">
+                      <span className="text-sm font-medium text-muted-foreground">Total Investido</span>
+                      <span className="text-lg font-bold text-card-foreground">
+                        R$ {(costs.reduce((sum: number, c: any) => sum + c.value, 0) / 100).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="border-t pt-2">
+                      {costs.slice(0, 3).map((cost: any) => (
+                        <div key={cost.id} className="flex justify-between py-1">
+                          <span className="text-sm text-muted-foreground">{cost.description}</span>
+                          <span className="text-sm font-medium text-card-foreground">
+                            R$ {(cost.value / 100).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    {costs.length > 3 && (
+                      <button
+                        onClick={() => setActiveTab("custos")}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Ver todos os {costs.length} custos
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhum custo registrado ainda</p>
+                )}
+              </Card>
+
+              <Card className="p-6">
+                <h3 className="mb-4 text-lg font-semibold text-card-foreground">
+                  Galeria de Fotos
+                </h3>
+                {vehicle.images && vehicle.images.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    {vehicle.images.slice(0, 6).map((img: any, idx: number) => (
+                      <div key={idx} className="relative aspect-square overflow-hidden rounded border">
+                        <img
+                          src={img.imageUrl}
+                          alt={`Foto ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma foto adicionada ainda</p>
+                )}
+                {vehicle.images && vehicle.images.length > 6 && (
+                  <button
+                    onClick={() => setActiveTab("midia")}
+                    className="mt-3 text-sm text-primary hover:underline"
+                  >
+                    Ver todas as {vehicle.images.length} fotos
+                  </button>
+                )}
+              </Card>
+
+              <Card className="p-6">
+                <h3 className="mb-4 text-lg font-semibold text-card-foreground">
+                  Últimas Movimentações
+                </h3>
+                {history.length > 0 ? (
+                  <div className="space-y-2">
+                    {history.slice(0, 3).map((event: any) => (
+                      <div key={event.id} className="border-l-2 border-primary pl-3 py-1">
+                        <p className="text-sm font-medium text-card-foreground">{event.toLocation}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(event.createdAt).toLocaleDateString('pt-BR')}
+                        </p>
+                      </div>
+                    ))}
+                    {history.length > 3 && (
+                      <button
+                        onClick={() => setActiveTab("historico")}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        Ver histórico completo
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma movimentação registrada</p>
+                )}
+              </Card>
+
+              <Card className="p-6">
+                <h3 className="mb-4 text-lg font-semibold text-card-foreground">
+                  Notas Rápidas
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {vehicle.notes || "Nenhuma anotação registrada"}
+                </p>
+                <button
+                  onClick={() => setActiveTab("anotacoes")}
+                  className="text-sm text-primary hover:underline"
+                >
+                  Editar anotações
+                </button>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="historico">
-            <VehicleTimeline events={mockTimeline} />
+            <VehicleTimeline events={history.map((h: any) => ({
+              id: h.id,
+              status: h.toLocation,
+              date: new Date(h.createdAt).toLocaleString('pt-BR'),
+              user: h.userId,
+              notes: h.notes
+            }))} />
           </TabsContent>
 
           <TabsContent value="custos">
             <VehicleCosts
-              costs={mockCosts}
+              costs={costs.map((c: any) => ({
+                ...c,
+                value: c.value / 100,
+                date: new Date(c.date).toLocaleDateString('pt-BR')
+              }))}
               onAddCost={() => console.log("Adicionar custo")}
             />
           </TabsContent>
@@ -221,9 +287,19 @@ export default function VehicleDetails() {
               <h3 className="mb-4 text-lg font-semibold text-card-foreground">
                 Anotações Rápidas
               </h3>
-              <p className="text-muted-foreground">
-                Funcionalidade de anotações será implementada em breve.
+              <p className="text-sm text-muted-foreground mb-4">
+                Registre observações importantes sobre o veículo
               </p>
+              <Textarea
+                placeholder="Digite suas anotações aqui..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="min-h-[200px] mb-4"
+              />
+              <Button onClick={saveNotes} disabled={isSavingNotes}>
+                <Save className="mr-2 h-4 w-4" />
+                {isSavingNotes ? "Salvando..." : "Salvar Anotações"}
+              </Button>
             </Card>
           </TabsContent>
 
@@ -241,36 +317,206 @@ export default function VehicleDetails() {
           </TabsContent>
 
           <TabsContent value="midia">
-            <Card className="p-6">
-              <h3 className="mb-4 text-lg font-semibold text-card-foreground">
-                Galeria de Fotos
-              </h3>
-              <p className="text-muted-foreground">
-                Funcionalidade de galeria será implementada em breve.
-              </p>
-            </Card>
+            <div className="space-y-6">
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Galeria de Fotos
+                  </h3>
+                  <Button variant="outline" onClick={() => setIsEditDialogOpen(true)}>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Gerenciar Fotos
+                  </Button>
+                </div>
+                {vehicle.images && vehicle.images.length > 0 ? (
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {vehicle.images.map((img: any, idx: number) => (
+                      <div key={idx} className="relative aspect-square overflow-hidden rounded-lg border group">
+                        <img
+                          src={img.imageUrl}
+                          alt={`Foto ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        {idx === 0 && (
+                          <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
+                            Capa
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                    <p className="text-muted-foreground mb-4">Nenhuma foto adicionada ainda</p>
+                    <Button onClick={() => setIsEditDialogOpen(true)}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      Adicionar Fotos
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="documentos">
-            <Card className="p-6">
-              <h3 className="mb-4 text-lg font-semibold text-card-foreground">
-                Documentos
-              </h3>
-              <p className="text-muted-foreground">
-                Funcionalidade de documentos será implementada em breve.
-              </p>
-            </Card>
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <FileText className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Documentos do Veículo
+                  </h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 border rounded hover:bg-accent">
+                    <div>
+                      <p className="font-medium">CRLV</p>
+                      <p className="text-sm text-muted-foreground">Certificado de Registro</p>
+                    </div>
+                    <Checkbox />
+                  </div>
+                  <div className="flex items-center justify-between p-3 border rounded hover:bg-accent">
+                    <div>
+                      <p className="font-medium">Nota Fiscal</p>
+                      <p className="text-sm text-muted-foreground">Compra do veículo</p>
+                    </div>
+                    <Checkbox />
+                  </div>
+                  <div className="flex items-center justify-between p-3 border rounded hover:bg-accent">
+                    <div>
+                      <p className="font-medium">Laudo Cautelar</p>
+                      <p className="text-sm text-muted-foreground">Vistoria técnica</p>
+                    </div>
+                    <Checkbox />
+                  </div>
+                </div>
+              </Card>
+              
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <FileText className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Contratos
+                  </h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 border rounded hover:bg-accent">
+                    <div>
+                      <p className="font-medium">Contrato de Compra</p>
+                      <p className="text-sm text-muted-foreground">Aquisição do veículo</p>
+                    </div>
+                    <Checkbox />
+                  </div>
+                  <div className="flex items-center justify-between p-3 border rounded hover:bg-accent">
+                    <div>
+                      <p className="font-medium">Transferência</p>
+                      <p className="text-sm text-muted-foreground">Documentação de transferência</p>
+                    </div>
+                    <Checkbox />
+                  </div>
+                </div>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="checklist">
-            <Card className="p-6">
-              <h3 className="mb-4 text-lg font-semibold text-card-foreground">
-                Checklist de Qualidade
-              </h3>
-              <p className="text-muted-foreground">
-                Funcionalidade de checklist será implementada em breve.
-              </p>
-            </Card>
+            <div className="grid gap-6 md:grid-cols-2">
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Inspeção Mecânica
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "Motor e transmissão",
+                    "Sistema de freios",
+                    "Suspensão e direção",
+                    "Sistema elétrico",
+                    "Fluidos e filtros",
+                    "Pneus e rodas"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Inspeção Estética
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "Pintura e funilaria",
+                    "Interior e estofados",
+                    "Vidros e espelhos",
+                    "Faróis e lanternas",
+                    "Limpeza completa",
+                    "Polimento"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Documentação
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "CRLV em dia",
+                    "IPVA quitado",
+                    "Multas verificadas",
+                    "Transferência iniciada",
+                    "Laudo cautelar",
+                    "Documentação completa"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <div className="flex items-center mb-4">
+                  <CheckSquare className="h-5 w-5 text-primary mr-2" />
+                  <h3 className="text-lg font-semibold text-card-foreground">
+                    Preparação para Venda
+                  </h3>
+                </div>
+                <div className="space-y-2">
+                  {[
+                    "Fotos profissionais",
+                    "Anúncio criado",
+                    "Preço definido",
+                    "Veículo lavado",
+                    "Test drive pronto",
+                    "Autorizado para venda"
+                  ].map((item, idx) => (
+                    <label key={idx} className="flex items-center space-x-3 p-2 hover:bg-accent rounded cursor-pointer">
+                      <Checkbox />
+                      <span className="text-sm">{item}</span>
+                    </label>
+                  ))}
+                </div>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

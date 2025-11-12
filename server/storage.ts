@@ -31,6 +31,7 @@ export interface IStorage {
   
   getVehicleImages(vehicleId: string): Promise<VehicleImage[]>;
   addVehicleImage(image: InsertVehicleImage): Promise<VehicleImage>;
+  updateVehicleImage(id: string, updates: Partial<InsertVehicleImage>): Promise<VehicleImage | null>;
   deleteVehicleImage(id: string): Promise<boolean>;
   
   getVehicleHistory(vehicleId: string): Promise<VehicleHistory[]>;
@@ -93,6 +94,14 @@ export class DatabaseStorage implements IStorage {
   async addVehicleImage(insertImage: InsertVehicleImage): Promise<VehicleImage> {
     const result = await db.insert(vehicleImages).values(insertImage).returning();
     return result[0];
+  }
+
+  async updateVehicleImage(id: string, updates: Partial<InsertVehicleImage>): Promise<VehicleImage | null> {
+    const result = await db.update(vehicleImages)
+      .set(updates)
+      .where(eq(vehicleImages.id, id))
+      .returning();
+    return result[0] || null;
   }
 
   async deleteVehicleImage(id: string): Promise<boolean> {
