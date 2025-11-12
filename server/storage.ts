@@ -39,6 +39,7 @@ export interface IStorage {
   
   getVehicleCosts(vehicleId: string): Promise<VehicleCost[]>;
   addVehicleCost(cost: InsertVehicleCost): Promise<VehicleCost>;
+  updateVehicleCost(id: string, updates: Partial<InsertVehicleCost>): Promise<VehicleCost | undefined>;
   deleteCost(id: string): Promise<boolean>;
 }
 
@@ -128,6 +129,14 @@ export class DatabaseStorage implements IStorage {
 
   async addVehicleCost(insertCost: InsertVehicleCost): Promise<VehicleCost> {
     const result = await db.insert(vehicleCosts).values(insertCost).returning();
+    return result[0];
+  }
+
+  async updateVehicleCost(id: string, updates: Partial<InsertVehicleCost>): Promise<VehicleCost | undefined> {
+    const result = await db.update(vehicleCosts)
+      .set(updates)
+      .where(eq(vehicleCosts.id, id))
+      .returning();
     return result[0];
   }
 

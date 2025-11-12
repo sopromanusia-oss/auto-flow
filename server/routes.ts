@@ -147,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           fromLocation: existingVehicle.location,
           toLocation: updates.location,
           userId: req.body.userId || "system",
-          notes: req.body.historyNotes || null,
+          notes: req.body.moveNotes || req.body.historyNotes || null,
         });
       }
 
@@ -221,6 +221,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: error.errors });
       }
       res.status(500).json({ error: "Erro ao adicionar custo" });
+    }
+  });
+
+  // PATCH /api/vehicles/:id/costs/:costId - Atualizar custo
+  app.patch("/api/vehicles/:id/costs/:costId", async (req, res) => {
+    try {
+      const updates: Partial<any> = {};
+      
+      if (req.body.category !== undefined) updates.category = req.body.category;
+      if (req.body.description !== undefined) updates.description = req.body.description;
+      if (req.body.value !== undefined) updates.value = req.body.value;
+      if (req.body.date !== undefined) updates.date = new Date(req.body.date);
+
+      const cost = await storage.updateVehicleCost(req.params.costId, updates);
+
+      if (!cost) {
+        return res.status(404).json({ error: "Custo não encontrado" });
+      }
+
+      io.emit("cost:updated", cost);
+
+      res.json(cost);
+    } catch (error) {
+      console.error("Erro ao atualizar custo:", error);
+      res.status(500).json({ error: "Erro ao atualizar custo" });
     }
   });
 

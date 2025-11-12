@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Edit } from "lucide-react";
+import { ArrowLeft, Edit, MapPin } from "lucide-react";
 
 interface VehicleDetailsHeaderProps {
   image: string;
@@ -12,6 +12,7 @@ interface VehicleDetailsHeaderProps {
   location: string;
   onBack?: () => void;
   onEdit?: () => void;
+  onChangeLocation?: () => void;
 }
 
 export function VehicleDetailsHeader({
@@ -24,6 +25,7 @@ export function VehicleDetailsHeader({
   location,
   onBack,
   onEdit,
+  onChangeLocation,
 }: VehicleDetailsHeaderProps) {
   const locationColors: Record<string, string> = {
     "Entrada": "bg-blue-600",
@@ -46,15 +48,28 @@ export function VehicleDetailsHeader({
             <ArrowLeft className="mr-2 h-4 w-4" />
             Voltar
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onEdit}
-            data-testid="button-edit"
-          >
-            <Edit className="mr-2 h-4 w-4" />
-            Editar
-          </Button>
+          <div className="flex gap-2">
+            {onChangeLocation && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onChangeLocation}
+                data-testid="button-change-location"
+              >
+                <MapPin className="mr-2 h-4 w-4" />
+                Mudar Localização
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onEdit}
+              data-testid="button-edit"
+            >
+              <Edit className="mr-2 h-4 w-4" />
+              Editar
+            </Button>
+          </div>
         </div>
 
         <div className="flex items-center gap-4">

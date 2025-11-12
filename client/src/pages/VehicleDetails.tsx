@@ -8,6 +8,9 @@ import { VehicleCosts } from "@/components/VehicleCosts";
 import { AdGenerator } from "@/components/AdGenerator";
 import { EditVehicleDialog } from "@/components/EditVehicleDialog";
 import { AddCostDialog } from "@/components/AddCostDialog";
+import { EditCostDialog } from "@/components/EditCostDialog";
+import { ChangeLocationDialog } from "@/components/ChangeLocationDialog";
+import { SalePriceEditor } from "@/components/SalePriceEditor";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +24,9 @@ export default function VehicleDetails() {
   const vehicleId = params.id || "";
   const [activeTab, setActiveTab] = useState("visao-geral");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isChangeLocationOpen, setIsChangeLocationOpen] = useState(false);
+  const [selectedCost, setSelectedCost] = useState<any>(null);
+  const [isEditCostOpen, setIsEditCostOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const { toast } = useToast();
@@ -80,6 +86,11 @@ export default function VehicleDetails() {
     }
   };
 
+  const handleEditCost = (cost: any) => {
+    setSelectedCost(cost);
+    setIsEditCostOpen(true);
+  };
+
   if (isLoading) {
     return (
       <div className="flex h-full flex-col p-8">
@@ -113,6 +124,7 @@ export default function VehicleDetails() {
         location={vehicle.location}
         onBack={() => window.history.back()}
         onEdit={() => setIsEditDialogOpen(true)}
+        onChangeLocation={() => setIsChangeLocationOpen(true)}
       />
 
       <EditVehicleDialog
@@ -120,6 +132,20 @@ export default function VehicleDetails() {
         vehicle={vehicle}
         open={isEditDialogOpen}
         onOpenChange={setIsEditDialogOpen}
+      />
+
+      <EditCostDialog
+        vehicleId={vehicleId}
+        cost={selectedCost}
+        open={isEditCostOpen}
+        onOpenChange={setIsEditCostOpen}
+      />
+
+      <ChangeLocationDialog
+        vehicleId={vehicleId}
+        currentLocation={vehicle?.location || ""}
+        open={isChangeLocationOpen}
+        onOpenChange={setIsChangeLocationOpen}
       />
 
       <div className="flex-1 overflow-y-auto p-8">
@@ -187,6 +213,13 @@ export default function VehicleDetails() {
                 ) : (
                   <p className="text-sm text-muted-foreground">Nenhum custo registrado ainda</p>
                 )}
+              </Card>
+
+              <Card className="p-6">
+                <h3 className="mb-4 text-lg font-semibold text-card-foreground">
+                  Preço de Venda
+                </h3>
+                <SalePriceEditor vehicleId={vehicleId} currentPrice={vehicle.salePrice || null} />
               </Card>
 
               <Card className="p-6">
@@ -276,11 +309,25 @@ export default function VehicleDetails() {
           <TabsContent value="custos">
             <VehicleCosts
               costs={costs.map((c: any) => ({
-                ...c,
+                id: c.id,
+                category: c.category,
+                description: c.description,
                 value: c.value / 100,
                 date: new Date(c.date).toLocaleDateString('pt-BR')
               }))}
               addCostTrigger={<AddCostDialog vehicleId={vehicleId} />}
+              onEditCost={(cost) => {
+                const rawCost = costs.find((c: any) => c.id === cost.id);
+                if (rawCost) {
+                  handleEditCost({
+                    id: rawCost.id,
+                    category: rawCost.category,
+                    description: rawCost.description,
+                    value: rawCost.value / 100,
+                    date: new Date(rawCost.date).toISOString().split('T')[0]
+                  });
+                }
+              }}
             />
           </TabsContent>
 

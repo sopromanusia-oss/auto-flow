@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -21,9 +21,10 @@ interface Cost {
 interface VehicleCostsProps {
   costs: Cost[];
   addCostTrigger?: React.ReactNode;
+  onEditCost?: (cost: Cost) => void;
 }
 
-export function VehicleCosts({ costs, addCostTrigger }: VehicleCostsProps) {
+export function VehicleCosts({ costs, addCostTrigger, onEditCost }: VehicleCostsProps) {
   const total = costs.reduce((sum, cost) => sum + cost.value, 0);
 
   const formatCurrency = (value: number) =>
@@ -58,6 +59,7 @@ export function VehicleCosts({ costs, addCostTrigger }: VehicleCostsProps) {
               <TableHead>Descrição</TableHead>
               <TableHead>Data</TableHead>
               <TableHead className="text-right">Valor</TableHead>
+              {onEditCost && <TableHead className="w-[80px]">Ações</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -73,6 +75,18 @@ export function VehicleCosts({ costs, addCostTrigger }: VehicleCostsProps) {
                 <TableCell className="text-right font-semibold tabular-nums">
                   {formatCurrency(cost.value)}
                 </TableCell>
+                {onEditCost && (
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onEditCost(cost)}
+                      title="Editar custo"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

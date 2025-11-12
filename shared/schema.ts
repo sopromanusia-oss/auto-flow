@@ -5,13 +5,6 @@ import { z } from "zod";
 
 // Enums
 export const userRoleEnum = pgEnum("user_role", ["DONO", "EQUIPE"]);
-export const vehicleLocationEnum = pgEnum("vehicle_location", [
-  "Entrada",
-  "Higienização/Funilaria",
-  "Mecânica",
-  "Documentação",
-  "Pronto para Venda",
-]);
 
 // Users table
 export const users = pgTable("users", {
@@ -38,9 +31,10 @@ export const vehicles = pgTable("vehicles", {
   year: integer("year").notNull(),
   color: text("color").notNull(),
   plate: text("plate").notNull().unique(),
-  location: vehicleLocationEnum("location").notNull().default("Entrada"),
+  location: text("location").notNull().default("Entrada"),
   kmOdometer: integer("km_odometer"),
   fuelType: text("fuel_type"),
+  salePrice: integer("sale_price"), // stored in cents
   mainImageUrl: text("main_image_url"),
   features: text("features").array(),
   notes: text("notes"),
@@ -84,8 +78,8 @@ export const vehicleHistory = pgTable("vehicle_history", {
   vehicleId: varchar("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
-  fromLocation: vehicleLocationEnum("from_location"),
-  toLocation: vehicleLocationEnum("to_location").notNull(),
+  fromLocation: text("from_location"),
+  toLocation: text("to_location").notNull(),
   userId: varchar("user_id")
     .notNull()
     .references(() => users.id),
